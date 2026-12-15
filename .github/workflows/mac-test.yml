@@ -1,0 +1,53 @@
+# Mac で起動テスト（mac-test ブランチに push すると動く。Release は作らない）
+# 条件を変えながら起動して、落ちるかどうかと、どこまで進んだかを注釈(Annotations)に出す
+name: Macテスト
+
+on:
+  push:
+    branches: [mac-test]
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: desktop
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: node node_modules/electron/install.js
+      - run: npx electron-builder --mac dir --arm64 --publish never
+      - name: 起動テスト
+        shell: bash
+        run: |
+          APP="$(ls -d dist/mac-arm64/*.app)/Contents/MacOS/課題ダッシュボード"
+          sw_vers
+          note() { local body; body=$(printf '%s' "$2" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); echo "::warning title=$1::$body"; }
+          run_case() {
+            local name=$1; shift
+            local log="/tmp/case-$name.log"
+            env "$@" "$APP" --enable-logging > "$log" 2>&1 &
+            local pid=$!
+            sleep 25
+            local state
+            if kill -0 $pid 2>/dev/null; then state="ALIVE (25秒たっても動いている)"; kill $pid; sleep 2; kill -9 $pid 2>/dev/null; else wait $pid; state="EXIT $?"; fi
+            note "${{ matrix.os }} $name: $state" "$(grep -a 'kadai\|FATAL\|Check failed\|ERROR' "$log" | tail -n 25)"
+          }
+          run_case normal
+          run_case ascii-userdata KADAI_USERDATA=/tmp/kd-ascii
+          run_case skip-widevine KADAI_SKIP_WIDEVINE=1
+          run_case no-mock-keychain KADAI_NO_MOCK_KEYCHAIN=1
+          run_case no-lock KADAI_NO_LOCK=1
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -n 2); do
+            note "${{ matrix.os }} crash $(basename "$f")" "$(head -c 1500 "$f"; echo; grep -o '"asi"[^]]*]' "$f" | head -c 1500)"
+          done

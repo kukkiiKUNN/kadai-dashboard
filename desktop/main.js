@@ -25,11 +25,32 @@ let newUi = false // 画面の新しい版が届いているか
 let update = null // 新しいアプリのバージョン情報
 let updating = false
 
+// ---------- 起動の記録（止まったときに、どこまで進んだか分かるように）----------
+// 調べるとき用の切りかえ（ふだんは使わない）
+//   KADAI_USERDATA=フォルダ  保存場所を変える
+//   KADAI_SKIP_WIDEVINE=1    Spotify用の部品を待たない
+//   KADAI_NO_MOCK_KEYCHAIN=1 キーチェーンの設定をしない
+//   KADAI_NO_LOCK=1          2重起動のチェックをしない
+if (process.env.KADAI_USERDATA) app.setPath("userData", process.env.KADAI_USERDATA)
+let stepFirst = true
+function step(text) {
+  const line = new Date().toISOString().slice(11, 23) + " " + text
+  console.log("[kadai] " + line)
+  try {
+    const file = path.join(app.getPath("userData"), "startup.log")
+    if (stepFirst) fs.writeFileSync(file, line + "\n")
+    else fs.appendFileSync(file, line + "\n")
+    stepFirst = false
+  } catch (e) {}
+}
+step("start " + app.getVersion() + " electron " + process.versions.electron + " " + process.platform + " " + process.arch)
+
 // ---------- 起動前の準備 ----------
-if (!app.requestSingleInstanceLock()) app.exit(0)
+if (!process.env.KADAI_NO_LOCK && !app.requestSingleInstanceLock()) app.exit(0)
+step("lock ok")
 
 // Mac：アップデートのたびに「キーチェーンへのアクセス」を聞かれないようにする
-if (IS_MAC) app.commandLine.appendSwitch("use-mock-keychain")
+if (IS_MAC && !process.env.KADAI_NO_MOCK_KEYCHAIN) app.commandLine.appendSwitch("use-mock-keychain")
 
 // Googleのログインで「安全でないブラウザ」と言われないよう、ふつうのChromeとして名乗る
 const chromeVer = (process.versions.chrome || "140.0.0.0").split(".")[0]
@@ -175,7 +196,9 @@ function refreshBoot() {
   booting = (async () => {
     toBar("state", "sync")
     try {
+      step("boot fetch")
       const got = await server.boot()
+      step("boot fetched " + got.kind)
       const old = boot
       const changed = !old || old.kind !== got.kind || old.user !== got.user || uiHash(old.html) !== uiHash(got.html)
       boot = got
@@ -192,6 +215,7 @@ function refreshBoot() {
       }
       return true
     } catch (err) {
+      step("boot error " + err.code + " " + err.message)
       if (err.code === "LOGIN") {
         toBar("state", "login")
         if (showing !== "app") showPage("welcome")
@@ -526,6 +550,7 @@ app.on("window-all-closed", () => {
 })
 
 app.whenReady().then(async () => {
+  step("ready")
   app.setAboutPanelOptions({ applicationName: "課題ダッシュボード", applicationVersion: app.getVersion(), copyright: "Cookie" })
 
   // kadai://app/ で保存しておいた画面を返す
@@ -544,22 +569,30 @@ app.whenReady().then(async () => {
     done(["fullscreen", "clipboard-sanitized-write", "mediaKeySystem"].includes(perm))
   })
   setupDownloads(session.defaultSession)
+  step("session ok")
   makeMenu()
+  step("menu ok")
   makeWindow()
+  step("window ok")
 
   boot = readData("boot.json")
   if (boot && boot.token) server.setToken(boot.token)
   showPage("loading")
 
   // 保護された音楽(Spotify)を鳴らす部品の準備。はじめての起動のときはダウンロードがある
-  if (electron.components) {
+  if (electron.components && !process.env.KADAI_SKIP_WIDEVINE) {
+    step("widevine wait")
     try {
       await Promise.race([electron.components.whenReady(), new Promise((ok) => setTimeout(ok, 20000))])
-    } catch (e) {}
+      step("widevine ok")
+    } catch (e) {
+      step("widevine error " + (e && e.message))
+    }
   }
 
   if (boot && boot.html) showApp()
-  refreshBoot()
+  step("boot start")
+  refreshBoot().then((ok) => step("boot done " + ok))
 
   setInterval(() => {
     if (!updating) refreshBoot()
