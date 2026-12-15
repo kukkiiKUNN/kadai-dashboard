@@ -19,7 +19,7 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/stack-tab.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/stack-touch.png">
 <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=stack"><link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/site.css?v=beta-1.0.0"><link rel="stylesheet" href="assets/fonts.css">
 <script src="assets/site.js?v=stack" defer></script>
 </head>
 <body>
@@ -95,7 +95,7 @@
 <div class="wrap">
 <div class="micro reveal">GET THE APP</div>
 <h2 class="reveal" id="download-title">いつもの端末で、<wbr>始めよう。</h2>
-<p class="downloadIntro reveal">今すぐ使えるWebアプリと、開発中のデスクトップ版。</p>
+<p class="downloadIntro reveal">ブラウザで開くか、Mac版・Windows版をダウンロード。</p>
 <div class="platforms">
 <div class="platform web reveal">
 <div class="platformName"><svg class="ico" aria-hidden="true"><use href="#globe"/></svg><h3>Webアプリ</h3></div>
@@ -104,29 +104,35 @@
 </div>
 <div class="platform reveal">
 <div class="platformName"><svg class="ico" aria-hidden="true"><use href="#mac"/></svg><h3>Mac版</h3><span>ベータ版</span></div>
-<p>ダウンロード準備中</p>
-<button disabled data-platform="mac"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg> Mac版をダウンロード</button>
+<p>v1.0.0 · DMG　チップを選択</p>
+<div class="mac-files">
+<a class="installer" data-platform="mac-arm64" aria-label="Mac版をダウンロード（Appleシリコン用 DMG）" href="https://github.com/kukkiiKUNN/kadai-dashboard/releases/download/v1.0.0/KadaiDashboard-1.0.0-mac-arm64.dmg"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg>Appleシリコン</a>
+<a class="installer" data-platform="mac-x64" aria-label="Mac版をダウンロード（Intel用 DMG）" href="https://github.com/kukkiiKUNN/kadai-dashboard/releases/download/v1.0.0/KadaiDashboard-1.0.0-mac-x64.dmg"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg>Intel</a>
+</div>
 </div>
 <div class="platform reveal">
 <div class="platformName"><svg class="ico" aria-hidden="true"><use href="#windows"/></svg><h3>Windows版</h3><span>ベータ版</span></div>
-<p>ダウンロード準備中</p>
-<button disabled data-platform="windows"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg> Windows版をダウンロード</button>
+<p>v1.0.0 · EXE　64ビット（x64）</p>
+<a class="installer" data-platform="windows" href="https://github.com/kukkiiKUNN/kadai-dashboard/releases/download/v1.0.0/KadaiDashboard-1.0.0-win-setup.exe"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg>Windows版をダウンロード</a>
 </div>
 </div>
-<p class="requirement">Google Classroomで使用しているアカウントが必要です。学校の管理設定により利用できない場合があります。</p>
+<p class="requirement">Google Classroomで使用しているアカウントが必要です。学校の管理設定により利用できない場合があります。<br>ベータ版には配布元を証明する電子署名がありません。OSが警告を表示した場合はWebアプリをご利用ください。</p>
 </div>
 </section>
 <div class="content">
 <section id="news" class="wrap section split">
 <div><div class="micro">RELEASE NOTES</div><h2>更新情報</h2></div>
-<div class="lines"><article class="reveal"><div><time>2026.12.15</time><span>v1.6.0</span></div><h3>音楽プレイヤーを切り替えやすく</h3><p>選択したプレイヤーの曲と音量だけが表示されます。ライブラリ右上のボタンで、内蔵音楽と Spotify を切り替えられます。</p></article>
+<div class="lines">
+<article class="reveal"><div><time>2026.12.15</time><span>デスクトップ版 v1.0.0</span></div><h3>Mac版とWindows版のベータ配布を開始</h3><p>パソコンの専用アプリから課題と時間割を確認できます。<a href="#download">ベータ版をダウンロード</a></p></article>
+<article class="reveal"><div><time>2026.12.15</time><span>v1.6.0</span></div><h3>音楽プレイヤーを切り替えやすく</h3><p>選択したプレイヤーの曲と音量だけが表示されます。ライブラリ右上のボタンで、内蔵音楽と Spotify を切り替えられます。</p></article>
 <article class="reveal"><div><time>2026.12.14</time><span>v1.6.0</span></div><h3>課題の詳細に、タイマーとチェックリストを追加</h3><p>説明を読みながら、やることを書き出して集中時間を決められます。AI の回答も、文章と操作ボタンの間に余白を設けました。</p></article></div>
 </section>
 <section id="faq" class="wrap section split">
 <div><div class="micro">FAQ</div><h2>よくある質問</h2></div>
 <div class="lines">
 <details><summary>どうやって使い始めますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>「Webアプリを開く」から、Google Classroom で使っているアカウントでログインします。権限の確認が表示されたら、内容を確認してください。学校の管理設定によっては利用できない場合があります。</p></details>
-<details><summary>Mac版とWindows版は使えますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>どちらもベータ版を開発中です。配布が始まるまでは、MacとWindowsでもWebアプリをご利用ください。</p></details>
+<details><summary>どのファイルをダウンロードすればいいですか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>MacはAppleメニューの「このMacについて」で確認します。チップ名がApple Mシリーズなら「Appleシリコン」、プロセッサ名にIntelとあれば「Intel」を選んでください。Windows版はx64用です。</p></details>
+<details><summary>ベータ版でログインや音楽再生ができないときは？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>ベータ版ではGoogleログインやアプリ内でのSpotify再生ができない場合があります。ログインできないときはWebアプリを、音楽を聴くときは内蔵音楽かSpotifyの公式アプリをお試しください。</p></details>
 <details><summary>チェックを入れると提出されますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>チェックは自分の作業を記録するためのものです。提出や提出状況の確認は、課題の詳細にある「Classroomで開く」から行ってください。</p></details>
 <details><summary>スマホでも使えますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>パソコン、タブレット、スマホのブラウザに合わせて画面が変わります。課題のチェックリストは利用中の端末に保存されます。</p></details>
 <details><summary>AI に送った内容はどうなりますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>質問や添付画像などは回答のために Google Gemini に送信されます。質問の一部が管理者向けに記録されることがあります。個人情報や、送信が認められていない教材を入力しないでください。</p><button class="termsLink">利用規約とプライバシーを読む <svg class="ico" aria-hidden="true"><use href="#right"/></svg></button></details>
