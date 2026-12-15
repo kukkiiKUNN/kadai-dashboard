@@ -8,6 +8,7 @@ const fs = require("fs")
 const crypto = require("crypto")
 const server = require("./server")
 const updater = require("./updater")
+const { openCampus, closeCampus } = require("./campus")
 
 const IS_MAC = process.platform === "darwin"
 const BAR = 36 // 上のバーの高さ
@@ -153,6 +154,7 @@ function makeWindow() {
     }
   })
   win.on("closed", () => {
+    closeCampus()
     win = null
     bar = null
     view = null
@@ -483,6 +485,8 @@ function makeMenu() {
     {
       label: "表示",
       submenu: [
+        { label: "キャンパスマップ", click: openCampus },
+        { type: "separator" },
         { label: "再読み込み", accelerator: "CmdOrCtrl+R", click: () => reloadApp(false) },
         { label: "画面をサーバーから読み直す", accelerator: "CmdOrCtrl+Shift+R", click: () => reloadApp(true) },
         { type: "separator" },
@@ -525,6 +529,12 @@ ipcMain.handle("rpc", async (e, fn, args) => {
 
 ipcMain.handle("info", (e) => ({ version: app.getVersion(), os: process.platform }))
 
+ipcMain.on("open-campus", (e) => {
+  if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame) return
+  if ((e.sender === bar?.webContents && fromOurPage(e)) ||
+      (e.sender === view?.webContents && e.senderFrame.url.startsWith("kadai://app/"))) openCampus()
+})
+
 ipcMain.on("shell", (e, what) => {
   if (!fromOurPage(e)) return
   if (what === "login") openLogin()
@@ -563,7 +573,7 @@ app.whenReady().then(async () => {
   // kadai://app/ で保存しておいた画面を返す
   protocol.handle("kadai", (req) => {
     const url = new URL(req.url)
-    if (url.pathname === "/" || url.pathname === "/index.html") {
+    if (url.host === "app" && (url.pathname === "/" || url.pathname === "/index.html")) {
       return new Response(pageHtml(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } })
     }
     return new Response("not found", { status: 404 })

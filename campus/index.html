@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111316">
+<meta name="referrer" content="no-referrer">
+<title>名張キャンパスの3Dマップ｜近大高専・課題ダッシュボード</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="modulepreload" href="./engine.js">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
+<symbol id="school" viewBox="0 0 24 24"><path d="M2 20h20M4 20V9l8-6 8 6v11M9 20v-6h6v6"/><circle cx="12" cy="9" r="1.5"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14"/></symbol>
+<symbol id="hall" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h1m4 0h1m-6 4h1m4 0h1m-5 10v-6h4v6"/></symbol>
+<symbol id="food" viewBox="0 0 24 24"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18m12 0V3q-5 2-4 11h4"/></symbol>
+<symbol id="sport" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="7"/><rect x="6" y="9" width="12" height="6" rx="3"/></symbol>
+<symbol id="ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M4 8a10 10 0 0 1 12 12M8 4a10 10 0 0 0 12 12"/></symbol>
+<symbol id="gate" viewBox="0 0 24 24"><path d="M3 21V5h18v16M7 21V9h10v12M1 21h8m6 0h8"/></symbol>
+<symbol id="stairs" viewBox="0 0 24 24"><path d="M2 20h5v-5h5v-5h5V5h5M3 11l7-7M4 4h6v6"/></symbol>
+<symbol id="parking" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><path d="M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5m0 6v5a1 1 0 0 1-1 1h-5m-6 0H4a1 1 0 0 1-1-1v-5"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+</svg>
+<header>
+  <button id="exit" class="round" aria-label="マップを閉じる" title="戻る"><svg><use href="#back"/></svg></button>
+  <div class="heading"><h1>名張キャンパス</h1><p>近畿大学工業高等専門学校</p></div>
+  <div class="mode switches" aria-label="表示方法">
+    <button id="orbit" aria-pressed="true">3D</button><button id="flat" aria-pressed="false">真上</button>
+  </div>
+  <button id="labels" class="top-btn" aria-pressed="true" title="施設名を切り替え" aria-label="施設名を表示"><svg><use href="#pin"/></svg><span>施設名</span></button>
+  <button id="about" class="round" title="使い方と出典" aria-label="使い方と出典"><svg><use href="#info"/></svg></button>
+</header>
+<main>
+  <section id="map-view" aria-label="名張キャンパスの立体地図">
+    <canvas id="scene" tabindex="0" aria-label="3Dキャンパスマップ。矢印キーで移動、プラスとマイナスで拡大縮小、ホームキーで全体に戻ります"></canvas>
+    <div id="markers"></div>
+    <button id="north" class="round floating" title="北を上に向ける" aria-label="北を上に向ける">
+      <span>N</span><svg viewBox="0 0 20 32"><path d="M10 1 17 18 10 15 3 18Z" fill="#ff705e"/><path d="m10 31-7-13 7-3 7 3Z" fill="#e3e7ed"/></svg>
+    </button>
+    <div id="zoom" class="floating">
+      <button id="fit" aria-label="全体に戻す" title="全体に戻す"><svg><use href="#target"/></svg></button>
+      <button id="in" aria-label="拡大" title="拡大"><svg><use href="#plus"/></svg></button>
+      <button id="out" aria-label="縮小" title="縮小"><svg><use href="#minus"/></svg></button>
+    </div>
+    <div id="meter" aria-hidden="true"><span></span><i></i></div>
+    <div class="places floating" aria-label="表示エリア">
+      <button data-area="all" aria-pressed="true"><svg><use href="#map"/></svg>全体</button>
+      <button data-area="school" aria-pressed="false"><svg><use href="#school"/></svg>校舎</button>
+      <button data-area="sport" aria-pressed="false"><svg><use href="#sport"/></svg>運動施設</button>
+      <button data-area="gate" aria-pressed="false"><svg><use href="#gate"/></svg>正門</button>
+    </div>
+    <div id="selection" hidden><strong></strong><button aria-label="選択を解除"><svg><use href="#close"/></svg></button></div>
+    <div id="busy" role="status"><div class="loader"><svg><use href="#layers"/></svg></div><b>キャンパスを読み込み中</b><progress max="100"></progress></div>
+    <div id="error" hidden><p>3Dを表示できないため、案内図を開きました。</p><button id="again">再試行</button></div>
+    <div id="fallback" hidden><img alt="近大高専の校舎と運動施設、正門の配置図"></div>
+  </section>
+  <button id="find" aria-expanded="false" aria-controls="directory"><svg><use href="#search"/></svg><span>施設を探す</span><svg><use href="#chevron"/></svg></button>
+  <div id="shade" hidden></div>
+  <aside id="directory" aria-label="施設一覧">
+    <div class="panel-title"><h2>施設を探す</h2><span id="count"></span><button id="hide-list" aria-label="施設一覧を閉じる" class="round"><svg><use href="#close"/></svg></button></div>
+    <label class="search"><svg><use href="#search"/></svg><input id="keyword" type="search" aria-label="施設名で検索" autocomplete="off" placeholder="施設名で検索" enterkeyhint="search"></label>
+    <div id="results"></div>
+    <div class="hint"><span id="keys">ドラッグで回転・右ドラッグで移動<br>スクロールで拡大・縮小</span><button id="guide">案内図を見る</button></div>
+  </aside>
+</main>
+<dialog id="help">
+  <div class="panel-title"><h2>マップの使い方</h2><button class="round" aria-label="閉じる" autofocus><svg><use href="#close"/></svg></button></div>
+  <p>施設名や地図上の建物を選ぶと、その場所に近づきます。「全体」で最初の位置に戻れます。</p>
+  <dl><dt>パソコン</dt><dd>ドラッグで回転、右ドラッグで移動、スクロールで拡大・縮小します。</dd>
+    <dt>スマートフォン</dt><dd>指1本で回転、2本で移動と拡大・縮小ができます。「真上」では指1本で移動できます。</dd></dl>
+  <button id="static-map">施設名入りの案内図を見る</button>
+  <hr>
+  <h3>このマップについて</h3>
+  <p>近大高専・名張キャンパスを再現した非公式の外観模型です。建物の高さや細部には推定を含みます。校舎内の間取りは含みません。</p>
+  <p class="sources">国土地理院の地理院タイル・最適化ベクトルタイルを加工。近畿大学工業高等専門学校の施設案内と写真を参照。照合資料 © OpenStreetMap contributors（ODbL 1.0）。</p>
+  <p class="sources" id="refs"><a href="https://www.ktc.ac.jp/about/campus/" target="_blank" rel="noopener noreferrer">学校の施設案内</a>　<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル</a>　<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></p>
+</dialog>
+<dialog id="poster"><div class="panel-title"><h2>キャンパス案内図</h2><button class="round" aria-label="案内図を閉じる" autofocus><svg><use href="#close"/></svg></button></div><div id="paper"><img loading="lazy" src="./map.webp" alt="近大高専 名張キャンパスの施設名入り案内図"></div></dialog>
+<p id="live" aria-live="polite"></p>
+<script type="module" src="./app.js"></script>
+</body></html>

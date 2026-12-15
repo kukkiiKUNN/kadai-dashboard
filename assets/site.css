@@ -14,7 +14,7 @@ header,.brand,nav,.tools,.openApp,.primary,.sub,.actions,.coverFoot,.version,.co
 header.wrap{min-height:98px;gap:4.2vw;margin:0 auto;justify-content:space-between;position:relative;z-index:5}
 .brand{font-size:clamp(17px,1.42vw,22px);font-weight:800;letter-spacing:-.035em;line-height:1.3;gap:11px;white-space:nowrap;min-height:44px}
 .mark{flex:none;width:1.95em;height:1.95em;border-radius:23.5%;box-shadow:0 2px 6px #0006}
-nav{gap:clamp(26px,3.4vw,62px);margin-left:auto;font-size:14px;font-weight:600}nav>a{display:flex;align-items:center;min-height:44px}
+nav{gap:clamp(24px,5vw - 28px,62px);margin-left:auto;font-size:14px;font-weight:600}nav>a{display:flex;align-items:center;min-height:44px;white-space:nowrap}
 .openApp,.primary,.sub{justify-content:center;gap:14px;font-size:15px;letter-spacing:.012em;line-height:1.5;font-weight:700;min-height:55px;white-space:nowrap}
 .openApp{border:1px solid var(--line);border-radius:32px;font-size:14px;gap:15px;padding:0 20px;min-height:44px;background:#ffffff09}
 .openApp .ico{width:16px}.menu{display:none}
@@ -108,11 +108,13 @@ dialog:not(#zoom){width:min(760px,94vw);border-radius:25px;background:var(--pane
  #screen[data-size="1"]{aspect-ratio:1.05}.split{grid-template-columns:31% 1fr}
  .coverFoot{font-size:10px}
 }
-@media(max-width:830px){
- .brand{font-size:16px;gap:8px}header.wrap{min-height:80px;gap:14px}.version{font-size:12px}
+@media(max-width:940px){
  .menu{display:flex;width:44px;height:44px;justify-content:center;margin-right:-8px}.menu .ico{width:23px;height:23px}
  .tools{gap:6px}nav{display:none}nav.on{position:absolute;display:grid;top:calc(100% - 5px);left:0;right:0;padding:12px 22px;background:var(--panel);color:var(--ink);border-radius:18px;gap:0;box-shadow:0 14px 32px #0003;border:1px solid var(--line)}
 nav.on a{min-height:54px;font-size:16px}nav.on a+a{border-top:1px solid var(--line)}
+}
+@media(max-width:830px){
+ .brand{font-size:16px;gap:8px}header.wrap{min-height:80px;gap:14px}.version{font-size:12px}
  .hero{grid-template-columns:100%;padding:44px 0 70px;row-gap:54px}.heroCopy{justify-self:center;text-align:center;width:100%}
  .heroCopy>p{margin-inline:auto;max-width:min(100%,31em);font-size:16px}.hero h1{font-size:clamp(48px,8vw,75px);margin:12px 0 22px}
  .wide{display:block}.actions{justify-content:center}.actions{gap:22px}.version{margin:auto}
@@ -241,7 +243,7 @@ nav a:hover:after{transform:scaleX(1)}
 .platform .installer:hover,.platform .installer:focus-visible{background:#ffffff20}
 .mac-files{display:grid;grid-template-columns:1.65fr 1fr;gap:8px}
 .platform .mac-files .installer{padding:0 4px;gap:6px}
-#news a{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+#news a{color:var(--accent);text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
 .requirement{font-size:13px;margin-top:24px;max-width:52em}
 #news{border-top:none}
 footer.wrap{padding-bottom:82px}

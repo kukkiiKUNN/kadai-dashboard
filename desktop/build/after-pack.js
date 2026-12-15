@@ -9,6 +9,16 @@ exports.default = async function (context) {
   const outDir = context.appOutDir
   const platform = context.electronPlatformName
 
+  // Web版の出力が欠けたままオフライン版を配布しない。
+  const resources = platform === "darwin"
+    ? path.join(outDir, context.packager.appInfo.productFilename + ".app", "Contents", "Resources")
+    : path.join(outDir, "resources")
+  const campus = require("../package.json").build.extraResources.find(item => item.to === "campus")
+  for (const name of campus.filter) {
+    const file = path.join(resources, campus.to, name)
+    if (!fs.existsSync(file) || !fs.statSync(file).size) throw new Error("マップの同梱ファイルが不足しています " + name)
+  }
+
   if (process.env.EVS_ACCOUNT_NAME && platform !== "linux") {
     console.log("VMP署名をします: " + outDir)
     execFileSync("python", ["-m", "castlabs_evs.vmp", "sign-pkg", outDir], { stdio: "inherit" })

@@ -1,7 +1,7 @@
 {
   "name": "kadai-dashboard",
   "productName": "課題ダッシュボード",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "課題ダッシュボードのデスクトップアプリ（Windows / Mac）",
   "author": "Cookie",
   "main": "main.js",
@@ -28,12 +28,28 @@
     },
     "files": [
       "main.js",
+      "campus.js",
       "server.js",
       "updater.js",
       "preload.js",
       "shim.js",
       "pages/**/*",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../campus",
+        "to": "campus",
+        "filter": [
+          "index.html",
+          "style.css",
+          "app.js",
+          "engine.js",
+          "nabari.glb",
+          "map.webp",
+          "THIRD_PARTY.txt"
+        ]
+      }
     ],
     "afterPack": "build/after-pack.js",
     "mac": {

@@ -1,14 +1,17 @@
 // 画面とアプリ本体(main.js)をつなぐ係
 const { contextBridge, ipcRenderer } = require("electron")
 
-if (location.protocol === "kadai:") {
-  // ダッシュボードの画面：サーバーの関数を呼ぶ道だけ渡す
+const openCampus = () => ipcRenderer.send("open-campus")
+
+if (location.protocol === "kadai:" && location.host === "app") {
   contextBridge.exposeInMainWorld("kadaiApp", {
+    openCampus,
     call: (fn, args) => ipcRenderer.invoke("rpc", fn, args)
   })
 } else if (location.protocol === "file:") {
   // アプリに入っている画面（タイトルバー・ログイン案内・オフライン）
   contextBridge.exposeInMainWorld("kadaiShell", {
+    openCampus,
     login: () => ipcRenderer.send("shell", "login"),
     retry: () => ipcRenderer.send("shell", "retry"),
     reload: (fresh) => ipcRenderer.send("shell", fresh ? "fresh" : "reload"),

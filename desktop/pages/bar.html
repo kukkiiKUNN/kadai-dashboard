@@ -6,7 +6,7 @@
 <title>bar</title>
 <style>
   html,body{margin:0;height:100%;background:#0a0b0c;color:#c9cbd0;font:500 12px/1 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Segoe UI",Meiryo,sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden;-webkit-font-smoothing:antialiased}
-  .bar{position:relative;height:100%;display:flex;align-items:center;padding:0 8px 0 12px;-webkit-app-region:drag;border-bottom:1px solid #ffffff0c;box-sizing:border-box}
+  .bar{position:relative;height:100%;display:flex;align-items:center;padding:0 8px 0 12px;-webkit-app-region:drag;border-bottom:1px solid #ffffff0c;box-sizing:border-box;container-type:inline-size}
   body.darwin .bar{padding-left:84px}
   body.win32 .bar,body.linux .bar{padding-right:150px}
   .title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;color:#e4e5e8;font-weight:600;letter-spacing:.03em;white-space:nowrap;pointer-events:none}
@@ -23,9 +23,23 @@
   .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
   .icon{-webkit-app-region:no-drag;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#a6a9af;display:grid;place-items:center;cursor:pointer;padding:0}
   .icon:hover{background:#ffffff12;color:#f5f5f7}
+  #campus{display:flex;align-items:center;gap:5px;padding:0 9px;width:auto;flex:none;color:#d5d7dc;white-space:nowrap;font:inherit}
+  #campus:hover{color:#fff}
+  .short{display:none}
   .spin svg{animation:spin 1s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   @media (max-width:620px){.title{display:none}}
+  @container (max-width:530px){
+    .right:has(button.pill.on) #state-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .right:has(button.pill.on) #state{padding:0 5px;background:none;border:none}
+    .pill{padding:0 7px}
+  }
+  @container (max-width:400px){
+    .long{display:none}
+    .short{display:inline}
+    .right{gap:3px}
+    #campus{padding:0 6px}
+  }
 </style>
 </head>
 <body>
@@ -51,8 +65,12 @@
   </div>
   <div class="right">
     <span class="pill" id="state"><span class="dot"></span><span id="state-text"></span></span>
-    <button class="pill" id="newui" type="button" title="サーバーに新しい画面が届いています">画面を新しくする</button>
-    <button class="pill main" id="upd" type="button"></button>
+    <button class="pill" id="newui" type="button" title="サーバーに新しい画面が届いています"><span class="long">画面を新しくする</span><span class="short">再表示</span></button>
+    <button class="pill main" id="upd" type="button"><span class="long" id="upd-text"></span><span class="short" id="upd-short"></span></button>
+    <button class="icon" id="campus" type="button" title="キャンパスマップを開く" aria-label="キャンパスマップ">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>
+      マップ
+    </button>
     <button class="icon" id="reload" type="button" title="再読み込み (Shiftキーを押しながらでサーバーから読み直し)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
     </button>
@@ -62,6 +80,16 @@
   const shell = window.kadaiShell
   const $ = (id) => document.getElementById(id)
   document.body.classList.add(new URLSearchParams(location.search).get("os") || "")
+  $("campus").onclick = () => shell.openCampus()
+
+  // 更新や接続状況でボタンが増えてもタイトルに重ねない。
+  const right = document.querySelector(".right")
+  const title = document.querySelector(".title")
+  const layout = new ResizeObserver(() => {
+    title.style.visibility = title.getBoundingClientRect().right + 12 > right.getBoundingClientRect().left ? "hidden" : ""
+  })
+  layout.observe(right)
+  layout.observe(document.body)
 
   // つながり具合
   const WORDS = { offline: "オフライン", error: "サーバーエラー", login: "ログインが必要です" }
@@ -70,7 +98,7 @@
     const word = WORDS[s]
     $("state").classList.toggle("on", !!word)
     $("state").classList.toggle("warn", s === "offline" || s === "error")
-    $("state-text").textContent = word || ""
+    $("state-text").textContent = $("state").title = word || ""
   })
 
   // 画面の新しい版
@@ -82,9 +110,11 @@
     const b = $("upd")
     b.disabled = u.state === "loading" || u.state === "installing"
     b.classList.toggle("on", u.state !== "none")
-    if (u.state === "ready") b.textContent = "アップデート " + u.ver
-    if (u.state === "loading") b.textContent = "ダウンロード中 " + u.pct + "%"
-    if (u.state === "installing") b.textContent = "インストール中…"
+    if (u.state === "ready") b.title = "アップデート " + u.ver
+    if (u.state === "loading") b.title = "ダウンロード中 " + u.pct + "%"
+    if (u.state === "installing") b.title = "インストール中…"
+    $("upd-text").textContent = b.title
+    $("upd-short").textContent = u.state === "loading" ? u.pct + "%" : u.state === "installing" ? "更新中" : "更新"
   })
   $("upd").onclick = () => shell.update()
 
