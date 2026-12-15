@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0d">
+<title>課題ダッシュボード | 今日の課題を、ひと目で。</title>
+<meta name="description" content="Google Classroom の課題と時間割を一覧に。課題ごとのチェックリストや集中タイマー、AIアシスタントで、今日の学習をサポートします。">
+<link rel="canonical" href="https://kukkiikunn.github.io/kadai-dashboard/">
+<meta property="og:url" content="https://kukkiikunn.github.io/kadai-dashboard/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="課題ダッシュボード | 今日の課題を、ひと目で。">
+<meta property="og:description" content="Google Classroom の課題と時間割を一覧に。締切を見たら、そのまま集中タイマーを開始。">
+<meta property="og:image" content="https://kukkiikunn.github.io/kadai-dashboard/assets/cover.jpg">
+<meta property="og:image:alt" content="課題ダッシュボードのPC版とスマホ版の画面例">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/fonts.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#download">アプリの選択へ</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4.5 12 5 5L20 6.5"/></symbol>
+<symbol id="ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M4 10V4h6m10 10v6h-6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol>
+<symbol id="laptop" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="12.5" rx="1.8"/><path d="M1.5 19h21"/></symbol>
+<symbol id="mobile" viewBox="0 0 24 24"><rect x="6.1" y="2" width="11.8" height="20" rx="2.4"/><path d="M11 18.5h2"/></symbol>
+
+<symbol id="download-icon" viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.7"/><ellipse cx="12" cy="12" rx="4.25" ry="9.7"/><path d="M2.6 12h18.8"/></symbol>
+<symbol id="windows" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M2 2h9.2v9.2H2zM12.8 2H22v9.2h-9.2zM2 12.8h9.2V22H2zm10.8 0H22V22h-9.2z"/></symbol>
+<symbol id="mac" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14.7" rx="2.35"/><path d="M2 14.5h20M10 18l-.65 3M14 18l.65 3M7 21h10"/></symbol>
+</defs></svg>
+<main>
+<div class="cover" id="top">
+<div class="stage" aria-hidden="true"><div class="ribbon"></div></div>
+<header class="wrap">
+<a href="#top" class="brand"><span class="mark"><svg class="ico" aria-hidden="true"><use href="#check"/></svg></span><span>課題ダッシュボード</span></a>
+<nav id="nav" aria-label="メイン"><a href="#features">機能</a><a href="#download">ダウンロード</a><a href="#news">更新情報</a><a href="#faq">よくある質問</a></nav>
+<div class="tools"><a href="https://script.google.com/macros/s/AKfycbwBlv-cuZsGApYzr4O4fPi-zavosX8A8kkFNkeyceqooSCzylUp0ZNyP1gsEkZwr8QV/exec" target="_blank" rel="noopener noreferrer" class="openApp">Webアプリを開く <svg class="ico" aria-hidden="true"><use href="#ext"/></svg></a>
+<button class="menu" aria-expanded="false" aria-controls="nav" aria-label="メニューを開く"><svg class="ico" aria-hidden="true"><use href="#menu"/></svg></button></div>
+</header>
+<section class="hero wrap" aria-label="課題ダッシュボードの紹介">
+<div class="heroCopy">
+<a class="version" href="#news"><span>NEW</span> v1.6.0 を公開しました <svg class="ico" aria-hidden="true"><use href="#right"/></svg></a>
+<h1>今日の課題を、<br>ひと目で。</h1>
+<p>Google Classroom の課題と時間割を一覧に。<br class="wide">締切を見たら、そのまま集中タイマーを開始。</p>
+<div class="actions"><a class="primary" href="https://script.google.com/macros/s/AKfycbwBlv-cuZsGApYzr4O4fPi-zavosX8A8kkFNkeyceqooSCzylUp0ZNyP1gsEkZwr8QV/exec" target="_blank" rel="noopener noreferrer">Webアプリを開く <svg class="ico" aria-hidden="true"><use href="#ext"/></svg></a><a href="#download" class="sub"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg> アプリ版を見る</a></div>
+</div>
+<div class="devices">
+<button type="button" class="slate" aria-label="パソコン版の画面を拡大" data-zoom="0"><img alt="課題と時間割が並んだパソコン版の表示例" src="assets/screens/today.png" fetchpriority="high" width="1440" height="960"></button>
+<button type="button" class="phone" aria-label="スマホ版の画面を拡大" data-zoom="1"><img alt="スマホに並ぶ今日の課題の表示例" src="assets/screens/today-mobile.png" width="390" height="844"></button>
+</div>
+</section>
+
+<div class="coverFoot wrap"><a href="#features" aria-label="下に移動して機能を見る"><svg class="ico" aria-hidden="true"><use href="#down"/></svg> <span>SCROLL</span></a><span>Google Classroom 対応</span></div>
+<button id="motion" aria-label="動きを止める" title="動きを止める" hidden><svg class="ico" aria-hidden="true"><use href="#pause"/></svg></button>
+</div>
+
+<section id="features" aria-labelledby="features-title">
+<div class="showcase wrap">
+  <div class="sectionTitle">
+    <div><div class="micro">FEATURES</div><h2 id="features-title">課題を見つけて、<wbr>取りかかる。</h2></div>
+    <div id="size" role="group" aria-label="画面サイズ"><button aria-pressed="true" data-size="0"><svg class="ico" aria-hidden="true"><use href="#laptop"/></svg> PC</button><button aria-pressed="false" data-size="1"><svg class="ico" aria-hidden="true"><use href="#mobile"/></svg> スマホ</button></div>
+  </div>
+  <div class="walk">
+    <div id="featureList" role="group" aria-label="機能の選択">
+      <button class="step" data-step="0" data-screen="today" aria-pressed="true"><small>01</small><b>今日の予定</b><strong>今日</strong><svg class="ico" aria-hidden="true"><use href="#right"/></svg><span>締切が近い課題と、次の授業をひと目で確認。空き時間に取りかかる課題を選べます。</span></button>
+      <button class="step" data-step="1" data-screen="detail" aria-pressed="false"><small>02</small><b>課題の詳細とタイマー</b><strong>課題</strong><svg class="ico" aria-hidden="true"><use href="#right"/></svg><span>説明を読みながら、作業をチェックリストに分けます。時間を決めたら「集中する」でタイマーを開始。</span></button>
+      <button class="step" data-step="2" data-screen="ai" aria-pressed="false"><small>03</small><b>AIアシスタント</b><strong>AI</strong><svg class="ico" aria-hidden="true"><use href="#right"/></svg><span>解き方に迷ったら、途中の考え方を質問。回答は自分用のノートや暗記カードに残せます。</span></button>
+      <button class="step" data-step="3" data-screen="music" aria-pressed="false"><small>04</small><b>勉強中の音楽</b><strong>音楽</strong><svg class="ico" aria-hidden="true"><use href="#right"/></svg><span>内蔵音楽とSpotifyを切り替え。Spotifyには利用申請・承認と連携が必要です。アプリ内のフル再生にはPremiumが必要です。</span></button>
+
+    </div>
+    <div class="gallery">
+      <button id="screen" aria-label="画面例を拡大" data-size="0"><img src="assets/screens/today.png" alt="今日の予定の画面例"><span><svg class="ico" aria-hidden="true"><use href="#expand"/></svg></span></button>
+      <div class="progress"><span id="number">01</span><span class="track"><i></i></span><span>04</span><button aria-label="前の機能" id="prev"><svg class="ico" aria-hidden="true"><use href="#right"/></svg></button><button aria-label="次の機能" id="next"><svg class="ico" aria-hidden="true"><use href="#right"/></svg></button></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section id="download" aria-labelledby="download-title">
+<div class="halo" aria-hidden="true"></div>
+<div class="wrap">
+<div class="micro reveal">GET THE APP</div>
+<h2 class="reveal" id="download-title">いつもの端末で、<wbr>始めよう。</h2>
+<p class="downloadIntro reveal">今すぐ使えるWebアプリと、開発中のデスクトップ版。</p>
+<div class="platforms">
+<div class="platform web reveal">
+<div class="platformName"><svg class="ico" aria-hidden="true"><use href="#globe"/></svg><h3>Webアプリ</h3></div>
+<p>ブラウザからすぐに使えます。</p>
+<a class="primary" href="https://script.google.com/macros/s/AKfycbwBlv-cuZsGApYzr4O4fPi-zavosX8A8kkFNkeyceqooSCzylUp0ZNyP1gsEkZwr8QV/exec" target="_blank" rel="noopener noreferrer">Webアプリを開く <svg class="ico" aria-hidden="true"><use href="#ext"/></svg></a>
+</div>
+<div class="platform reveal">
+<div class="platformName"><svg class="ico" aria-hidden="true"><use href="#mac"/></svg><h3>Mac版</h3><span>ベータ版</span></div>
+<p>ダウンロード準備中</p>
+<button disabled data-platform="mac"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg> Mac版をダウンロード</button>
+</div>
+<div class="platform reveal">
+<div class="platformName"><svg class="ico" aria-hidden="true"><use href="#windows"/></svg><h3>Windows版</h3><span>ベータ版</span></div>
+<p>ダウンロード準備中</p>
+<button disabled data-platform="windows"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg> Windows版をダウンロード</button>
+</div>
+</div>
+<p class="requirement">Google Classroomで使用しているアカウントが必要です。学校の管理設定により利用できない場合があります。</p>
+</div>
+</section>
+<div class="content">
+<section id="news" class="wrap section split">
+<div><div class="micro">RELEASE NOTES</div><h2>更新情報</h2></div>
+<div class="lines"><article class="reveal"><div><time>2026.12.15</time><span>v1.6.0</span></div><h3>音楽プレイヤーを切り替えやすく</h3><p>選択したプレイヤーの曲と音量だけが表示されます。ライブラリ右上のボタンで、内蔵音楽と Spotify を切り替えられます。</p></article>
+<article class="reveal"><div><time>2026.12.14</time><span>v1.6.0</span></div><h3>課題の詳細に、タイマーとチェックリストを追加</h3><p>説明を読みながら、やることを書き出して集中時間を決められます。AI の回答も、文章と操作ボタンの間に余白を設けました。</p></article></div>
+</section>
+<section id="faq" class="wrap section split">
+<div><div class="micro">FAQ</div><h2>よくある質問</h2></div>
+<div class="lines">
+<details><summary>どうやって使い始めますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>「Webアプリを開く」から、Google Classroom で使っているアカウントでログインします。権限の確認が表示されたら、内容を確認してください。学校の管理設定によっては利用できない場合があります。</p></details>
+<details><summary>Mac版とWindows版は使えますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>どちらもベータ版を開発中です。配布が始まるまでは、MacとWindowsでもWebアプリをご利用ください。</p></details>
+<details><summary>チェックを入れると提出されますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>チェックは自分の作業を記録するためのものです。提出や提出状況の確認は、課題の詳細にある「Classroomで開く」から行ってください。</p></details>
+<details><summary>スマホでも使えますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>パソコン、タブレット、スマホのブラウザに合わせて画面が変わります。課題のチェックリストは利用中の端末に保存されます。</p></details>
+<details><summary>AI に送った内容はどうなりますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>質問や添付画像などは回答のために Google Gemini に送信されます。質問の一部が管理者向けに記録されることがあります。個人情報や、送信が認められていない教材を入力しないでください。</p><button class="termsLink">利用規約とプライバシーを読む <svg class="ico" aria-hidden="true"><use href="#right"/></svg></button></details>
+</div></section>
+
+</div>
+</main>
+<footer class="wrap">
+<a class="brand" href="#top"><span class="mark"><svg class="ico" aria-hidden="true"><use href="#check"/></svg></span>課題ダッシュボード</a>
+<button class="termsLink">利用規約・ライセンス・プライバシー</button>
+<p>個人が制作した学習支援アプリです。学校やGoogleの公式サービスではありません。</p>
+<small>© 2026 kukkiiKUNN</small>
+</footer>
+
+<dialog id="zoom" aria-label="画面例の拡大表示"><button class="dismiss" aria-label="閉じる"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button><img alt="アプリの画面例"></dialog>
+<dialog id="legal" aria-labelledby="legal-title"><div class="modalWrap"><button class="dismiss" aria-label="閉じる"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button>
+<h2 id="legal-title">利用規約・ライセンス・プライバシー</h2>      <p><strong>課題ダッシュボード</strong>　v1.6.0<br>2026年12月14日改定・適用</p>
+      <p>企画・制作・開発・デザイン・権利者　kukkiiKUNN<br>© 2026 kukkiiKUNN. All rights reserved.</p>
+      <h2>1　利用できる範囲</h2>
+      <p>個人で制作した学習支援サイトです。学校やGoogleの公式サービスではありません。利用を認められた本人に限り、学習やその管理のために、提供された機能を使う非独占的な権利を無償で許諾します。利用権の譲渡や再許諾はできません。自分のメモの保存、アプリのバックアップ機能や許可された共有機能は利用できます。</p>
+      <h2>2　所有権とライセンス</h2>
+      <p>本サイト独自のプログラム、デザイン、文章、図案などについて、著作権（翻案権・二次的著作物の利用に関する権利を含む）その他の権利は、制作者であるkukkiiKUNNに帰属します。サイトを使っても、これらの権利は移転しません。明示的に許諾した範囲以外の権利を留保します。</p>
+      <p>利用者の投稿、学校の教材・課題、楽曲、キャラクター、外部ソフトウェア、ロゴなどの権利は、それぞれの権利者に帰属します。第三者の素材には各ライセンスや利用条件が適用されます。外部サービスや制作支援ツールの一覧は、設定の「このアプリについて」から「クレジット」で確認できます。<a href="https://lucide.dev/license" target="_blank" rel="noopener noreferrer">Lucide・Featherのライセンスと著作権表示</a></p>
+      <h2>3　禁止事項</h2>
+      <p>権利者の事前の許可なく、本サイト独自のコード、画面、デザイン、文章、素材を複製、転載、再配布、販売、商用利用すること、改造、翻案、派生版の作成や公開、権利表示の削除をすることを禁止します。</p>
+      <p><strong>AI学習への無断利用は禁止です。</strong> 本サイトのコード、画面、掲載内容などを、自動収集、スクレイピング、データセット化し、またはAIの事前学習、追加学習、蒸留、モデルの開発や評価に利用・提供することを禁止します。本サイトが提供するAI機能をルールの範囲で使うことはできます。法令上これらの制限が及ばない利用や、第三者のライセンスに基づく権利を妨げません。</p>
+      <p>他人になりすます行為、アカウントの貸し借り、不正アクセス、利用制限の回避、過度な負荷をかける行為、無断で他人の情報を公開する行為、嫌がらせや不正な提出も禁止します。違反や運営上の危険がある場合、管理者が利用を制限することがあります。</p>
+      <h2>4　アカウントと学習データ</h2>
+      <p>本人確認、画面表示、同期、障害対応や不正利用防止のため、Googleアカウントの名前・メールアドレス、識別コード、利用日時、設定、時間割、学習記録、メモ、暗記カード、検索履歴などを扱います。機能によって端末とサーバーに保存します。課題ごとの「やること」はこの端末のブラウザに保存します。</p>
+      <p>Classroomの科目名、課題名、期限、点数、提出状況、リンクなどの一覧は、表示を速くするため端末に保存し、サーバー側でも利用者別に最大6時間キャッシュします。課題本文は詳細を開いたときに取得します。共用端末では利用後にログアウトし、必要に応じてブラウザのサイトデータも消してください。</p>
+      <h2>5　AIアシスタント</h2>
+      <p>質問、添付画像、直近の会話などを回答生成のためGoogle Geminiに送信します。課題について質問するときは、送信前に入力欄の課題名や本文も確認してください。個人情報、秘密、送信の許可がない教材や写真は入力しないでください。<a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener noreferrer">Googleのプライバシーポリシー</a></p>
+      <p>本人のチャット履歴に会話文や添付画像の枚数を保存します。管理者向けには、利用状況の確認や不正対策のため、識別コード、日時、モード、設定に応じて質問の冒頭最大60文字を記録します。不適切と判定された場合は設定にかかわらず最大300文字を記録します。短い質問は全文が含まれることがあります。</p>
+      <h2>6　共有と外部サービス</h2>
+      <p>質問板や共有ノート、自習室に投稿した情報は各機能の参加者に表示されます。フレンド申請、DM、スタンプ、既読情報はサーバーに、履歴は端末にも保存します。自習室や更新通知の一部にはFirebaseを使用します。Desk Dropは承認後に端末間通信または暗号化したデータの一時中継を使います。受信履歴の端末保存は初期設定でオンです。</p>
+      <p>GmailやSpotifyの連携に必要な認証情報、DiscordやLINEの通知先・連携情報を保存し、選択したサービスにメールや課題情報などを送信します。乗換検索ではGoogle Mapsに出発地や目的地を、読み上げでは設定に応じて音声サービスに対象の文章を送ります。連携前に表示される各サービスの条件も確認してください。</p>
+      <p>端末情報や権限コードの利用確認では、IPアドレスや回線情報を外部サービス（ipify、ipapi.is、ipwho.is）で照会する場合があります。位置照合では許可を得た位置情報・精度と、メールアドレス、識別情報、IPアドレス、日時、照合結果などを管理者が確認できる記録に保存します。</p>
+      <h2>7　確認・削除と問い合わせ</h2>
+      <p>バックアップには識別コードやAI履歴などが含まれるため、他人に渡さないでください。連携を停止するときは各連携の設定を確認してください。端末のデータを消してもサーバー上の記録は残る場合があります。データの確認・訂正・削除、利用許諾の相談は、識別コードを添えて制作者のkukkiiKUNNまたは管理者に直接連絡してください。パスワードや認証情報は不要です。</p>
+      <h2>8　注意事項と変更</h2>
+      <p>AIの回答、同期、通知が正確とは限りません。期限や提出完了はClassroom本体で確認し、大切な記録は別にも保存してください。学校のルールと各サービスの利用条件に従ってください。機能は変更・停止する場合があります。法令上免除できない責任は免除しません。規約を変更する場合は、内容と適用日をサイト上でお知らせします。</p>
+<details><summary>Lucide / Feather　ライセンス原文</summary><pre>ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot; AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The MIT License (MIT)
+
+Copyright (c) 2013-2023 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre></details>
+
+<h2>公式サイトについて</h2>
+<p>画面例には架空の課題を使っています。紹介ページはGitHub Pagesで配信しています。上記のアカウントや学習データに関する説明は、リンク先のアプリを利用する場合のものです。</p>
+<p>書体　<a href="assets/fonts/manrope-license.txt">Manrope</a> ・ <a href="assets/fonts/noto-sans-jp-license.txt">Noto Sans JP</a>（SIL Open Font License 1.1）</p>
+</div></dialog>
+</body>
+</html>
