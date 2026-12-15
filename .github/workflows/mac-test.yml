@@ -26,32 +26,27 @@ jobs:
           node-version: 22
       - run: npm install
       - run: node node_modules/electron/install.js
-      - run: npx electron-builder --mac dir --arm64 --publish never
-      - name: 起動テスト
+      - name: いろいろな作り方で起動テスト
         shell: bash
         run: |
           set +e
-          APP="$(ls -d dist/mac-arm64/*.app)/Contents/MacOS/課題ダッシュボード"
-          sw_vers
           note() { local body; body=$(printf '%s' "$2" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); echo "::warning title=$1::$body"; }
-          run_case() {
+          try_build() {
             local name=$1; shift
-            local log="/tmp/case-$name.log"
-            env "$@" "$APP" --enable-logging > "$log" 2>&1 &
+            rm -rf dist
+            "$@" > /tmp/build-$name.log 2>&1
+            local app=$(ls -d dist/mac-arm64/*.app 2>/dev/null | head -n 1)
+            if [ -z "$app" ]; then note "$name: BUILD FAILED" "$(tail -n 15 /tmp/build-$name.log)"; return; fi
+            local exe="$app/Contents/MacOS/$(defaults read "$PWD/$app/Contents/Info.plist" CFBundleExecutable)"
+            codesign -dv "$app" > /tmp/sig-$name.log 2>&1
+            "$exe" --enable-logging > /tmp/run-$name.log 2>&1 &
             local pid=$!
-            sleep 25
+            sleep 20
             local state
-            if kill -0 $pid 2>/dev/null; then state="ALIVE (25秒たっても動いている)"; kill $pid; sleep 2; kill -9 $pid 2>/dev/null; else wait $pid; local code=$?; state="EXIT $code"; fi
-            note "${{ matrix.os }} $name: $state" "$(grep -a 'kadai\|FATAL\|Check failed\|ERROR' "$log" | tail -n 25)"
+            if kill -0 $pid 2>/dev/null; then state="ALIVE"; kill $pid; sleep 2; kill -9 $pid 2>/dev/null; else wait $pid; state="EXIT $?"; fi
+            note "$name: $state" "$(grep -a 'kadai' /tmp/run-$name.log | tail -n 6; echo ---; grep -a 'Signature\|Identifier\|flags' /tmp/sig-$name.log | head -n 4)"
           }
-          run_case normal
-          run_case no-ua KADAI_NO_UA=1
-          run_case no-scheme KADAI_NO_SCHEME=1
-          run_case no-ua-no-scheme KADAI_NO_UA=1 KADAI_NO_SCHEME=1
-          # 包む前（castLabs の Electron そのまま）で動かす
-          DEV="node_modules/electron/dist/Electron.app/Contents/MacOS/Electron"
-          ( "$DEV" test/mini --enable-logging > /tmp/case-mini.log 2>&1 & p=$!; sleep 15; kill $p 2>/dev/null ); note "${{ matrix.os }} mini (castLabs素)" "$(grep -a 'mini\|FATAL\|Check failed' /tmp/case-mini.log | tail -n 10)"
-          ( "$DEV" . --enable-logging > /tmp/case-dev.log 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null ); note "${{ matrix.os }} dev (包む前)" "$(grep -a 'kadai\|FATAL\|Check failed' /tmp/case-dev.log | tail -n 15)"
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -n 2); do
-            note "${{ matrix.os }} crash $(basename "$f")" "$(head -c 1500 "$f"; echo; grep -o '"asi"[^]]*]' "$f" | head -c 1500)"
-          done
+          try_build A-nosign env KADAI_SIGN=none npx electron-builder --mac dir --arm64 --publish never
+          try_build B-deep-ascii npx electron-builder --mac dir --arm64 --publish never -c.productName=KadaiDashboard
+          try_build C-osxsign-adhoc env KADAI_SIGN=none npx electron-builder --mac dir --arm64 --publish never "-c.mac.identity=-"
+          try_build D-deep-ja npx electron-builder --mac dir --arm64 --publish never

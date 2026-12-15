@@ -15,7 +15,7 @@ exports.default = async function (context) {
     console.log("VMP署名はスキップ（EVSのアカウントが設定されていません）")
   }
 
-  if (platform === "darwin") {
+  if (platform === "darwin" && process.env.KADAI_SIGN !== "none") {
     const app = path.join(outDir, context.packager.appInfo.productFilename + ".app")
     console.log("アドホック署名をします: " + app)
     execFileSync("codesign", ["--force", "--deep", "--sign", "-", app], { stdio: "inherit" })
