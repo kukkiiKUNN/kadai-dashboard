@@ -36,12 +36,13 @@
 
 ## 新しいバージョンを出すとき
 
-次のどちらかで、GitHub Actions が Mac 用と Windows 用を作って Release に置きます（10分くらい）。
+次のどれかで、GitHub Actions が Mac 用と Windows 用を作って Release に置きます（10〜15分くらい）。
 
+- `desktop/package.json` の `version` を上げて main に push する（その版の Release がまだないときだけ動きます）
 - GitHub の「Actions」→「リリース」→「Run workflow」で、バージョン（例 `1.0.1`）を入れて実行する
 - タグを送る：`git tag v1.0.1 && git push origin v1.0.1`
 
-`package.json` のバージョンは、タグに合わせて自動で書きかわります。
+アプリに入るバージョン番号は、出す Release のバージョンに自動でそろいます。
 
 ## Spotify を鳴らすための準備（1回だけ）
 
