@@ -25,6 +25,10 @@
   let pinned = false;
   let pointer;
   let ignoreClick = false;
+  let lastWidth = 0;
+  // 開いた時は、いつも一番上から（前のスクロール位置を勝手に戻さない）
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (!location.hash) window.scrollTo(0, 0);
 
 
   function menu(open) {
@@ -171,19 +175,14 @@
     if (!manualSize) size = Number(compact.matches);
     show(selected);
     // 高さが足りない端末では固定をやめ、通常のスクロールで全操作を見せる。
-    const old = pinned;
-    pinned = !quiet && window.innerHeight >= 665 &&
-      stage.offsetHeight <= window.innerHeight + 1 && stage.offsetHeight >= 420;
-    if (pinned !== old) {
-      const rect = features.getBoundingClientRect();
-      const relative = -rect.top;
+    // スマホはスクロールでアドレスバーが出入りして高さが変わるので、決めなおすのは「幅が変わった時」だけ。
+    // ここでスクロール位置は動かさない（動かすと高さが変わる→また決めなおす、が止まらなくなる）
+    const width = window.innerWidth;
+    if (width !== lastWidth || quiet !== features.classList.contains('quietlock')) {
+      lastWidth = width;
+      pinned = !quiet && !compact.matches && window.innerHeight >= 665 &&
+        stage.offsetHeight <= window.innerHeight + 1 && stage.offsetHeight >= 420;
       features.classList.toggle('pinned', pinned);
-      const shift = features.offsetHeight - rect.height;
-      if (rect.bottom <= 0) window.scrollTo({ top: scrollY + shift, behavior:'instant' });
-      else if (relative > 0) {
-        const offset = pinned ? (features.offsetHeight - stage.offsetHeight) * (selected + .5) / steps.length : 0;
-        window.scrollTo({top:scrollY + rect.top + offset,behavior:'instant'});
-      }
     }
     schedule();
   }
