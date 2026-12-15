@@ -10,18 +10,20 @@
 ## インストール
 
 [Releases](https://github.com/kukkiiKUNN/kadai-dashboard/releases/latest) から、自分のパソコンに合うファイルをダウンロードします。
+ファイル名にバージョンが入っていないので、`https://github.com/kukkiiKUNN/kadai-dashboard/releases/latest/download/ファイル名` でいつも最新版を直接ダウンロードできます。
 
 | パソコン | ファイル |
 | --- | --- |
-| Mac（M1〜M4 などの Apple シリコン） | `KadaiDashboard-x.y.z-mac-arm64.dmg` |
-| Mac（Intel） | `KadaiDashboard-x.y.z-mac-x64.dmg` |
-| Windows | `KadaiDashboard-x.y.z-win-setup.exe` |
+| Mac（M1〜M5 などの Apple シリコン） | `KadaiDashboard-mac-arm64.dmg` |
+| Mac（Intel） | `KadaiDashboard-mac-x64.dmg` |
+| Windows | `KadaiDashboard-win-setup.exe` |
 
 ### Mac
 
 1. DMG を開いて、「課題ダッシュボード」を「アプリケーション」フォルダにドラッグします
 2. はじめて開くときは「開発元を確認できません」と出ます。「システム設定 → プライバシーとセキュリティ」の下のほうにある「このまま開く」を押します
 3. アップデートを自動で入れるには、アプリが「アプリケーション」フォルダに入っている必要があります
+4. 動かないときは `~/Library/Application Support/KadaiDashboard/startup.log` に起動の記録が残ります
 
 ### Windows
 

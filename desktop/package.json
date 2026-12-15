@@ -1,7 +1,7 @@
 {
   "name": "kadai-dashboard",
   "productName": "課題ダッシュボード",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "課題ダッシュボードのデスクトップアプリ（Windows / Mac）",
   "author": "Cookie",
   "main": "main.js",
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "com.cookie.kadaidashboard",
-    "productName": "課題ダッシュボード",
+    "productName": "KadaiDashboard",
     "copyright": "Cookie",
     "electronDownload": {
       "mirror": "https://github.com/castlabs/electron-releases/releases/download/"
@@ -45,16 +45,18 @@
       "identity": null,
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "artifactName": "KadaiDashboard-${version}-mac-${arch}.${ext}",
+      "artifactName": "KadaiDashboard-mac-${arch}.${ext}",
       "extendInfo": {
         "NSMicrophoneUsageDescription": "音声メモや読み上げでマイクを使います",
-        "NSCameraUsageDescription": "書類のスキャンやQRコードの読み取りでカメラを使います"
+        "NSCameraUsageDescription": "書類のスキャンやQRコードの読み取りでカメラを使います",
+        "CFBundleDisplayName": "課題ダッシュボード",
+        "LSHasLocalizedDisplayName": true
       },
       "icon": "build/icon.icns"
     },
     "dmg": {
       "title": "課題ダッシュボード",
-      "artifactName": "KadaiDashboard-${version}-mac-${arch}.${ext}",
+      "artifactName": "KadaiDashboard-mac-${arch}.${ext}",
       "icon": "build/icon.icns"
     },
     "win": {
@@ -69,7 +71,8 @@
       "shortcutName": "課題ダッシュボード",
       "createDesktopShortcut": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "KadaiDashboard-${version}-win-setup.${ext}"
+      "artifactName": "KadaiDashboard-win-setup.${ext}",
+      "uninstallDisplayName": "課題ダッシュボード"
     },
     "linux": {
       "target": [

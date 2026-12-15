@@ -3,6 +3,7 @@
 //  2) Mac：アドホック署名（Appleの開発者登録なしで、Apple Silicon でも普通に起動できるように）
 const { execFileSync } = require("child_process")
 const path = require("path")
+const fs = require("fs")
 
 exports.default = async function (context) {
   const outDir = context.appOutDir
@@ -16,6 +17,17 @@ exports.default = async function (context) {
   }
 
   if (platform === "darwin") {
+    // アプリの中の名前は英字（日本語だとMacで起動直後に落ちる）。Finderなどに出る名前だけ日本語にする
+    const names = ["CFBundleDisplayName", "CFBundleName"]
+    const text = names.map((key) => '"' + key + '" = "課題ダッシュボード";').join("\n") + "\n"
+    for (const lang of ["ja", "en"]) {
+      const dir = path.join(outDir, context.packager.appInfo.productFilename + ".app", "Contents", "Resources", lang + ".lproj")
+      fs.mkdirSync(dir, { recursive: true })
+      fs.writeFileSync(path.join(dir, "InfoPlist.strings"), text)
+    }
+  }
+
+  if (platform === "darwin" && process.env.KADAI_SIGN !== "none") {
     const app = path.join(outDir, context.packager.appInfo.productFilename + ".app")
     console.log("アドホック署名をします: " + app)
     execFileSync("codesign", ["--force", "--deep", "--sign", "-", app], { stdio: "inherit" })

@@ -99,6 +99,28 @@ jobs:
       - name: ビルド
         run: ${{ matrix.cmd }}
 
+      # 起動してすぐ落ちる版を配らないように、20秒動かして確かめる
+      - name: Macで起動できるか確認
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app=$(ls -d dist/mac-arm64/*.app | head -n 1)
+          exe="$app/Contents/MacOS/$(defaults read "$PWD/$app/Contents/Info.plist" CFBundleExecutable)"
+          "$exe" &
+          pid=$!
+          sleep 20
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "起動OK"; else echo "::error::起動してすぐ落ちた"; exit 1; fi
+
+      - name: Windowsで起動できるか確認
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\win-unpacked\KadaiDashboard.exe" -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { Write-Output "::error::起動してすぐ落ちた（$($p.ExitCode)）"; exit 1 }
+          Stop-Process -Id $p.Id -Force
+          Write-Output "起動OK"
+
       - uses: actions/upload-artifact@v4
         with:
           name: app-${{ matrix.os }}
