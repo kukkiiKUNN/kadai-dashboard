@@ -5,31 +5,23 @@
   const root = document.documentElement;
   const cover = $('.cover');
   const features = $('#features');
-  const stage = $('.showcase');
   const steps = all('.step');
   const screen = $('#screen');
   const image = $('#screen img');
   const gallery = $('.gallery');
   const motion = $('#motion');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const compact = matchMedia('(max-width: 650px)');
   const clamp = n => Math.min(1, Math.max(0, n));
   const icon = (button, id) => button.querySelector('use').setAttribute('href', '#' + id);
-  let quiet = true; // 発表用：スクロールに合わせて動く演出は最初から止めておく（右下のボタンで再開できる）
+  let quiet = root.classList.contains('quiet');
   let selected = 0;
   let size = Number(compact.matches);
   let manualSize = false;
   let lastImage = '';
   let anim;
   let frame = 0;
-  let pinned = false;
   let pointer;
   let ignoreClick = false;
-  let lastWidth = 0;
-  // 開いた時は、いつも一番上から（前のスクロール位置を勝手に戻さない）
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  if (!location.hash) window.scrollTo(0, 0);
-
 
   function menu(open) {
     $('#nav').classList.toggle('on', open);
@@ -45,7 +37,7 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('#nav').classList.contains('on')) {
       menu(false);
-      $('.menu').focus();
+      $('.menu').focus({preventScroll:true});
     }
   });
   all('.dismiss').forEach(btn => btn.onclick = () => btn.closest('dialog').close());
@@ -63,9 +55,10 @@
   all('[data-zoom]').forEach(btn => btn.onclick = () => zoom(btn.querySelector('img')));
   screen.onclick = e => { if (!ignoreClick || e.detail === 0) zoom(image); };
 
-  // 縦スクロールと手動の選択を、同じ4枚のスライドに対応させる。
+  // スライドの選択はページのスクロール位置から独立させる。
   const path = step => 'assets/screens/' + step.dataset.screen + (size ? '-mobile.png' : '.png?v=stack');
   function show(index) {
+    if (index < 0 || index >= steps.length) return;
     const src = path(steps[index]);
     if (src === lastImage) return;
     const sign = index === selected ? 0 : index > selected ? 1 : -1;
@@ -90,23 +83,13 @@
     }
     lastImage = src;
   }
-  function select(index) {
-    if (index < 0 || index >= steps.length) return;
-    if (pinned) {
-      const rect = features.getBoundingClientRect();
-      const travel = rect.height - stage.offsetHeight;
-      const offset = (index + .5) / steps.length;
-      window.scrollTo({ top: window.scrollY + rect.top + offset * travel, behavior: 'instant' });
-    }
-    show(index);
-  }
-  steps.forEach((step, i) => step.onclick = () => select(i));
-  $('#prev').onclick = () => select(selected - 1);
-  $('#next').onclick = () => select(selected + 1);
+  steps.forEach((step, i) => step.onclick = () => show(i));
+  $('#prev').onclick = () => show(selected - 1);
+  $('#next').onclick = () => show(selected + 1);
   features.addEventListener('keydown', e => {
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.target.closest('#size')) return;
     e.preventDefault();
-    select(selected + (e.key === 'ArrowRight' ? 1 : -1));
+    show(selected + (e.key === 'ArrowRight' ? 1 : -1));
     if (e.target.closest('.step')) steps[selected].focus({preventScroll:true});
   });
   all('#size button').forEach(btn => btn.onclick = () => {
@@ -128,7 +111,7 @@
     pointer = null;
     if (Math.abs(x) > 32 && Math.abs(x) > Math.abs(y)) {
       ignoreClick = true;
-      select(selected + (x > 0 ? -1 : 1));
+      show(selected + (x > 0 ? -1 : 1));
     }
   });
   // 必要な幅の画像だけを機能紹介の手前で読み込む。
@@ -144,20 +127,15 @@
   }, {rootMargin:'380px'});
   near.observe(features);
 
+  // 演出を有効にしたときも、スクロール位置は読み取り専用。要素の高さは変えない。
   function position() {
     frame = 0;
     if (quiet) return;
     const rect = features.getBoundingClientRect();
     const area = $('#download').getBoundingClientRect();
     const height = window.innerHeight;
-    if (rect.top > -15) {
-      cover.style.setProperty('--travel', clamp(window.scrollY / cover.offsetHeight).toFixed(4));
-    }
-    if (pinned) {
-      const distance = rect.height - stage.offsetHeight;
-      const progress = clamp(-rect.top / distance);
-      show(Math.min(steps.length - 1, Math.floor(progress * steps.length)));
-    }
+    if (height <= 0) return;
+    cover.style.setProperty('--travel', clamp(window.scrollY / cover.offsetHeight).toFixed(4));
     if (rect.top < height && rect.bottom > 0) {
       const entry = clamp(rect.top / height);
       const exit = clamp((height - rect.bottom) / height);
@@ -171,21 +149,12 @@
   function schedule() {
     if (!frame && !quiet) frame = requestAnimationFrame(position);
   }
-  function layout() {
-    if (!manualSize) size = Number(compact.matches);
-    show(selected);
-    // 高さが足りない端末では固定をやめ、通常のスクロールで全操作を見せる。
-    // スマホはスクロールでアドレスバーが出入りして高さが変わるので、決めなおすのは「幅が変わった時」だけ。
-    // ここでスクロール位置は動かさない（動かすと高さが変わる→また決めなおす、が止まらなくなる）
-    const width = window.innerWidth;
-    if (width !== lastWidth || quiet !== features.classList.contains('quietlock')) {
-      lastWidth = width;
-      pinned = !quiet && !compact.matches && window.innerHeight >= 665 &&
-        stage.offsetHeight <= window.innerHeight + 1 && stage.offsetHeight >= 420;
-      features.classList.toggle('pinned', pinned);
+  compact.addEventListener('change', () => {
+    if (!manualSize) {
+      size = Number(compact.matches);
+      show(selected);
     }
-    schedule();
-  }
+  });
   function setMotion(off) {
     quiet = off;
     root.classList.toggle('quiet', off);
@@ -194,18 +163,24 @@
     motion.setAttribute('aria-label', motion.title);
     icon(motion, off ? 'play' : 'pause');
     if (off) {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('pageshow', schedule);
+      cancelAnimationFrame(frame);
+      frame = 0;
       anim?.cancel();
       gallery.style.transform = '';
       cover.removeAttribute('style');
       $('.halo').style.removeProperty('--drift');
+    } else {
+      window.addEventListener('scroll', schedule, {passive:true});
+      window.addEventListener('resize', schedule, {passive:true});
+      window.addEventListener('pageshow', schedule);
+      schedule();
     }
-    layout();
   }
   motion.onclick = () => setMotion(!quiet);
   motion.hidden = false;
-  window.addEventListener('resize', layout, {passive:true});
-  window.addEventListener('scroll', schedule, {passive:true});
-  window.addEventListener('pageshow', schedule);
   let pointerFrame = 0;
   function tilt(x, y) {
     cover.style.setProperty('--turn', x * 6 + 'deg');
@@ -223,7 +198,7 @@
   cover.addEventListener('pointerleave', () => {
     cancelAnimationFrame(pointerFrame);
     pointerFrame = 0;
-    tilt(0,0);
+    if (!quiet) tilt(0,0);
   });
   const reveal = new IntersectionObserver(entries => {
     for (const item of entries) if (item.isIntersecting) {
@@ -237,6 +212,6 @@
     reveal.observe(el);
   });
   root.classList.add('js');
+  show(selected);
   setMotion(quiet);
-  document.fonts.ready.then(layout);
 })();

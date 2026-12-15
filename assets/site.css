@@ -1,4 +1,4 @@
-*{box-sizing:border-box}html{--base:#0b0c0f;--ink:#f6f7f9;--sub:#bec2cb;--line:#ffffff26;--accent:#ccdef8;--panel:#16171b;--button:#f7f8fa;--on:#141517;--ease:cubic-bezier(.2,.8,.2,1);--side:6vw;scroll-behavior:smooth;scroll-padding-top:20px}
+*{box-sizing:border-box}html{--base:#0b0c0f;--ink:#f6f7f9;--sub:#bec2cb;--line:#ffffff26;--accent:#ccdef8;--panel:#16171b;--button:#f7f8fa;--on:#141517;--ease:cubic-bezier(.2,.8,.2,1);--side:6vw;scroll-behavior:auto}
 body{margin:0;background:var(--base);color:var(--ink);font:500 16px/1.8 Title,JP,"Hiragino Sans","Yu Gothic",sans-serif;font-feature-settings:'palt';-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-rendering:optimizeLegibility}
 body:has(dialog[open]){overflow:hidden}
 button,a{color:inherit;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -159,7 +159,7 @@ nav.on a{min-height:54px;font-size:16px}nav.on a+a{border-top:1px solid var(--li
 
 }
 /* Titanium */
-html{scroll-padding-top:0;color-scheme:dark}
+html{color-scheme:dark}
 [hidden]{display:none!important}
 .skip{position:fixed;top:10px;left:10px;z-index:10;background:#fff;color:#101114;border-radius:9px;padding:8px 14px;transform:translateY(-180%)}
 .skip:focus{transform:none}
@@ -193,11 +193,9 @@ nav a:hover:after{transform:scaleX(1)}
 .micro{font-weight:760;line-height:1.4}
 .coverFoot>span{margin-right:24px}
 
-/* Scroll-driven walkthrough */
+/* Feature gallery */
 #features{position:relative;background:radial-gradient(ellipse at 72% 52%,#1c2029 0%,transparent 54%),linear-gradient(#0b0c0f,#101114 62%,#090a0c);border-top:1px solid #ffffff17}
 .showcase{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-block:clamp(40px,6svh,86px);margin:0 auto}
-.pinned{height:285svh}
-.pinned .showcase{position:sticky;top:0}
 .showcase .sectionTitle{margin-bottom:clamp(23px,5svh,68px)}
 .showcase .walk{grid-template-columns:minmax(0,34%) minmax(0,60%)}
 #featureList button{padding-block:clamp(17px,2.6svh,30px)}
@@ -329,5 +327,3 @@ html.quiet,html.quiet *,html.quiet *:before,html.quiet *:after{animation:none!im
 }
 @media(max-width:365px){.heroCopy p{text-wrap:balance}}
 @media(forced-colors:active){#download h2{color:CanvasText}}
-
-html{scroll-behavior:auto!important}
