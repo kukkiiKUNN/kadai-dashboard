@@ -60,7 +60,7 @@
   screen.onclick = e => { if (!ignoreClick || e.detail === 0) zoom(image); };
 
   // 縦スクロールと手動の選択を、同じ4枚のスライドに対応させる。
-  const path = step => 'assets/screens/' + step.dataset.screen + (size ? '-mobile' : '') + '.png';
+  const path = step => 'assets/screens/' + step.dataset.screen + (size ? '-mobile.png' : '.png?v=stack');
   function show(index) {
     const src = path(steps[index]);
     if (src === lastImage) return;
