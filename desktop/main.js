@@ -466,7 +466,7 @@ function makeMenu() {
   ]
   const template = [
     IS_MAC
-      ? { label: app.name, submenu: appItems.concat([{ type: "separator" }, { role: "hide", label: "課題ダッシュボードを隠す" }, { role: "hideOthers", label: "ほかを隠す" }, { role: "unhide", label: "すべてを表示" }, { type: "separator" }, { role: "quit", label: "課題ダッシュボードを終了" }]) }
+      ? { label: "課題ダッシュボード", submenu: appItems.concat([{ type: "separator" }, { role: "hide", label: "課題ダッシュボードを隠す" }, { role: "hideOthers", label: "ほかを隠す" }, { role: "unhide", label: "すべてを表示" }, { type: "separator" }, { role: "quit", label: "課題ダッシュボードを終了" }]) }
       : { label: "ファイル", submenu: appItems.slice(1).concat([{ type: "separator" }, { role: "quit", label: "終了" }]) },
     {
       label: "編集",

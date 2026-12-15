@@ -91,7 +91,7 @@ async function download(info, onProgress) {
 
 // ---------- Mac：.app を入れかえる ----------
 function macAppPath() {
-  // …/課題ダッシュボード.app/Contents/MacOS/課題ダッシュボード → …/課題ダッシュボード.app
+  // …/KadaiDashboard.app/Contents/MacOS/KadaiDashboard → …/KadaiDashboard.app
   return path.resolve(process.execPath, "..", "..", "..")
 }
 

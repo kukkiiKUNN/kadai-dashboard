@@ -46,7 +46,7 @@ jobs:
             if kill -0 $pid 2>/dev/null; then state="ALIVE"; kill $pid; sleep 2; kill -9 $pid 2>/dev/null; else wait $pid; state="EXIT $?"; fi
             note "$name: $state" "$(grep -a 'kadai' /tmp/run-$name.log | tail -n 6; echo ---; grep -a 'Signature\|Identifier\|flags' /tmp/sig-$name.log | head -n 4)"
           }
-          try_build A-nosign env KADAI_SIGN=none npx electron-builder --mac dir --arm64 --publish never
-          try_build B-deep-ascii npx electron-builder --mac dir --arm64 --publish never -c.productName=KadaiDashboard
-          try_build C-osxsign-adhoc env KADAI_SIGN=none npx electron-builder --mac dir --arm64 --publish never "-c.mac.identity=-"
-          try_build D-deep-ja npx electron-builder --mac dir --arm64 --publish never
+          try_build E-display npx electron-builder --mac dir --arm64 --publish never
+          try_build F-both env KADAI_NAME_TEST=both npx electron-builder --mac dir --arm64 --publish never
+          app=$(ls -d dist/mac-arm64/*.app | head -n 1)
+          note "files" "$(ls dist/mac-arm64; ls "$app/Contents/Frameworks"; cat "$app/Contents/Resources/ja.lproj/InfoPlist.strings"; plutil -p "$app/Contents/Info.plist" | grep -i 'name\|display')"
