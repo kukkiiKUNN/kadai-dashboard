@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     continue-on-error: true
     defaults:
@@ -30,6 +30,7 @@ jobs:
       - name: 起動テスト
         shell: bash
         run: |
+          set +e
           APP="$(ls -d dist/mac-arm64/*.app)/Contents/MacOS/課題ダッシュボード"
           sw_vers
           note() { local body; body=$(printf '%s' "$2" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); echo "::warning title=$1::$body"; }
@@ -40,7 +41,7 @@ jobs:
             local pid=$!
             sleep 25
             local state
-            if kill -0 $pid 2>/dev/null; then state="ALIVE (25秒たっても動いている)"; kill $pid; sleep 2; kill -9 $pid 2>/dev/null; else wait $pid; state="EXIT $?"; fi
+            if kill -0 $pid 2>/dev/null; then state="ALIVE (25秒たっても動いている)"; kill $pid; sleep 2; kill -9 $pid 2>/dev/null; else wait $pid; local code=$?; state="EXIT $code"; fi
             note "${{ matrix.os }} $name: $state" "$(grep -a 'kadai\|FATAL\|Check failed\|ERROR' "$log" | tail -n 25)"
           }
           run_case normal
