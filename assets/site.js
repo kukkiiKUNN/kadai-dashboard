@@ -15,7 +15,7 @@
   const compact = matchMedia('(max-width: 650px)');
   const clamp = n => Math.min(1, Math.max(0, n));
   const icon = (button, id) => button.querySelector('use').setAttribute('href', '#' + id);
-  let quiet = reduce.matches;
+  let quiet = true; // 発表用：スクロールに合わせて動く演出は最初から止めておく（右下のボタンで再開できる）
   let selected = 0;
   let size = Number(compact.matches);
   let manualSize = false;
@@ -203,7 +203,6 @@
   }
   motion.onclick = () => setMotion(!quiet);
   motion.hidden = false;
-  reduce.addEventListener('change', e => setMotion(e.matches));
   window.addEventListener('resize', layout, {passive:true});
   window.addEventListener('scroll', schedule, {passive:true});
   window.addEventListener('pageshow', schedule);

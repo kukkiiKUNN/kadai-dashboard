@@ -329,3 +329,5 @@ html.quiet,html.quiet *,html.quiet *:before,html.quiet *:after{animation:none!im
 }
 @media(max-width:365px){.heroCopy p{text-wrap:balance}}
 @media(forced-colors:active){#download h2{color:CanvasText}}
+
+html{scroll-behavior:auto!important}
