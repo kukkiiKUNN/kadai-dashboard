@@ -45,10 +45,13 @@ jobs:
             note "${{ matrix.os }} $name: $state" "$(grep -a 'kadai\|FATAL\|Check failed\|ERROR' "$log" | tail -n 25)"
           }
           run_case normal
-          run_case ascii-userdata KADAI_USERDATA=/tmp/kd-ascii
-          run_case skip-widevine KADAI_SKIP_WIDEVINE=1
-          run_case no-mock-keychain KADAI_NO_MOCK_KEYCHAIN=1
-          run_case no-lock KADAI_NO_LOCK=1
+          run_case no-ua KADAI_NO_UA=1
+          run_case no-scheme KADAI_NO_SCHEME=1
+          run_case no-ua-no-scheme KADAI_NO_UA=1 KADAI_NO_SCHEME=1
+          # 包む前（castLabs の Electron そのまま）で動かす
+          DEV="node_modules/electron/dist/Electron.app/Contents/MacOS/Electron"
+          ( "$DEV" test/mini --enable-logging > /tmp/case-mini.log 2>&1 & p=$!; sleep 15; kill $p 2>/dev/null ); note "${{ matrix.os }} mini (castLabs素)" "$(grep -a 'mini\|FATAL\|Check failed' /tmp/case-mini.log | tail -n 10)"
+          ( "$DEV" . --enable-logging > /tmp/case-dev.log 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null ); note "${{ matrix.os }} dev (包む前)" "$(grep -a 'kadai\|FATAL\|Check failed' /tmp/case-dev.log | tail -n 15)"
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -n 2); do
             note "${{ matrix.os }} crash $(basename "$f")" "$(head -c 1500 "$f"; echo; grep -o '"asi"[^]]*]' "$f" | head -c 1500)"
           done

@@ -54,15 +54,21 @@ if (IS_MAC && !process.env.KADAI_NO_MOCK_KEYCHAIN) app.commandLine.appendSwitch(
 
 // Googleのログインで「安全でないブラウザ」と言われないよう、ふつうのChromeとして名乗る
 const chromeVer = (process.versions.chrome || "140.0.0.0").split(".")[0]
-app.userAgentFallback = IS_MAC
+const chromeUA = IS_MAC
   ? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeVer + ".0.0.0 Safari/537.36"
   : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeVer + ".0.0.0 Safari/537.36"
 
+if (!process.env.KADAI_NO_UA) app.userAgentFallback = chromeUA
+step("ua ok")
+
 // ダッシュボードの画面は kadai://app/ で出す（安全なページとして扱う）
-protocol.registerSchemesAsPrivileged([{
-  scheme: "kadai",
-  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true }
-}])
+if (!process.env.KADAI_NO_SCHEME) {
+  protocol.registerSchemesAsPrivileged([{
+    scheme: "kadai",
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true }
+  }])
+}
+step("scheme ok")
 
 if (process.platform === "win32") app.setAppUserModelId("com.cookie.kadaidashboard")
 
@@ -549,6 +555,7 @@ app.on("window-all-closed", () => {
   if (!IS_MAC) app.quit()
 })
 
+step("script end")
 app.whenReady().then(async () => {
   step("ready")
   app.setAboutPanelOptions({ applicationName: "課題ダッシュボード", applicationVersion: app.getVersion(), copyright: "Cookie" })
