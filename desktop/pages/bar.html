@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>bar</title>
+<style>
+  html,body{margin:0;height:100%;background:#0a0b0c;color:#c9cbd0;font:500 12px/1 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Segoe UI",Meiryo,sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden;-webkit-font-smoothing:antialiased}
+  .bar{position:relative;height:100%;display:flex;align-items:center;padding:0 8px 0 12px;-webkit-app-region:drag;border-bottom:1px solid #ffffff0c;box-sizing:border-box}
+  body.darwin .bar{padding-left:84px}
+  body.win32 .bar,body.linux .bar{padding-right:150px}
+  .title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;color:#e4e5e8;font-weight:600;letter-spacing:.03em;white-space:nowrap;pointer-events:none}
+  .logo{width:16px;height:16px;display:block}.logo svg{display:block}
+  .right{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .pill{-webkit-app-region:no-drag;display:none;align-items:center;gap:6px;height:24px;padding:0 11px;border-radius:999px;border:1px solid #ffffff1c;background:#ffffff0a;color:#d5d7dc;font:inherit;white-space:nowrap}
+  .pill.on{display:inline-flex}
+  button.pill{cursor:pointer}
+  button.pill:hover{background:#ffffff18}
+  button.pill:disabled{cursor:default;opacity:.85}
+  .pill.warn{color:#ffb4a8;border-color:#ff89753a;background:#ff89751a}
+  .pill.main{background:#f5f5f7;color:#111214;border-color:transparent}
+  .pill.main:hover{background:#fff}
+  .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .icon{-webkit-app-region:no-drag;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#a6a9af;display:grid;place-items:center;cursor:pointer;padding:0}
+  .icon:hover{background:#ffffff12;color:#f5f5f7}
+  .spin svg{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (max-width:620px){.title{display:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="title">
+    <span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="16" height="16" class="logo-svg" role="img" aria-label="課題ダッシュボード Stack">
+<defs>
+<linearGradient id="taskStackMini0" gradientUnits="userSpaceOnUse" x1="-50" y1="-50" x2="-14" y2="50"><stop offset="0" stop-color="#abacaf"/><stop offset="0.25" stop-color="#46474a"/><stop offset="0.5" stop-color="#2f3033"/><stop offset="0.75" stop-color="#151619"/><stop offset="1" stop-color="#37383b"/></linearGradient>
+<linearGradient id="taskStackMini1" gradientUnits="userSpaceOnUse" x1="-49.4" y1="-49.3" x2="0" y2="49.3"><stop offset="0" stop-color="#424346"/><stop offset="0.25" stop-color="#202124"/><stop offset="0.5" stop-color="#0e0f12"/><stop offset="0.75" stop-color="#08090c"/><stop offset="1" stop-color="#121316"/></linearGradient>
+<linearGradient id="taskStackMini3" gradientUnits="userSpaceOnUse" x1="-25" y1="-25" x2="17.5" y2="25"><stop offset="0" stop-color="#cfd0d3"/><stop offset="0.25" stop-color="#9d9ea1"/><stop offset="0.5" stop-color="#bbbcbf"/><stop offset="0.75" stop-color="#7e7f82"/><stop offset="1" stop-color="#78797c"/></linearGradient>
+<linearGradient id="taskStackMini5" gradientUnits="userSpaceOnUse" x1="-25" y1="-25" x2="5" y2="25"><stop offset="0" stop-color="#fdfdfd"/><stop offset="0.25" stop-color="#dadbde"/><stop offset="0.5" stop-color="#f1f2f4"/><stop offset="0.75" stop-color="#c3c4c7"/><stop offset="1" stop-color="#929396"/></linearGradient>
+</defs>
+<rect transform="translate(50 50)" x="-50" y="-50" width="100" height="100" rx="23.5" fill="url(#taskStackMini0)"/>
+<rect transform="translate(50 50.1)" x="-49.4" y="-49.3" width="98.8" height="98.6" rx="23" fill="url(#taskStackMini1)"/>
+<rect transform="translate(50 62.6) scale(1 0.585) rotate(45)" x="-25" y="-25" width="50" height="50" rx="6" fill="#050609"/>
+<rect transform="translate(50 60.5) scale(1 0.585) rotate(45)" x="-25" y="-25" width="50" height="50" rx="6" fill="url(#taskStackMini3)"/>
+<rect transform="translate(50 42.6) scale(1 0.585) rotate(45)" x="-25" y="-25" width="50" height="50" rx="6" fill="#050609"/>
+<rect transform="translate(50 40.5) scale(1 0.585) rotate(45)" x="-25" y="-25" width="50" height="50" rx="6" fill="url(#taskStackMini5)"/>
+<rect transform="translate(44.5 42.5) rotate(31)" x="-7" y="-4.25" width="14" height="8.5" rx="3" fill="#1a1b1e"/>
+<rect transform="translate(56 40.3) rotate(-31)" x="-11.2" y="-4.25" width="22.4" height="8.5" rx="3" fill="#1a1b1e"/>
+</svg></span>
+    課題ダッシュボード
+  </div>
+  <div class="right">
+    <span class="pill" id="state"><span class="dot"></span><span id="state-text"></span></span>
+    <button class="pill" id="newui" type="button" title="サーバーに新しい画面が届いています">画面を新しくする</button>
+    <button class="pill main" id="upd" type="button"></button>
+    <button class="icon" id="reload" type="button" title="再読み込み (Shiftキーを押しながらでサーバーから読み直し)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>
+  </div>
+</div>
+<script>
+  const shell = window.kadaiShell
+  const $ = (id) => document.getElementById(id)
+  document.body.classList.add(new URLSearchParams(location.search).get("os") || "")
+
+  // つながり具合
+  const WORDS = { offline: "オフライン", error: "サーバーエラー", login: "ログインが必要です" }
+  shell.on("state", (s) => {
+    $("reload").classList.toggle("spin", s === "sync")
+    const word = WORDS[s]
+    $("state").classList.toggle("on", !!word)
+    $("state").classList.toggle("warn", s === "offline" || s === "error")
+    $("state-text").textContent = word || ""
+  })
+
+  // 画面の新しい版
+  shell.on("newui", (on) => $("newui").classList.toggle("on", !!on))
+  $("newui").onclick = () => shell.useNewUi()
+
+  // アプリのアップデート
+  shell.on("update", (u) => {
+    const b = $("upd")
+    b.disabled = u.state === "loading" || u.state === "installing"
+    b.classList.toggle("on", u.state !== "none")
+    if (u.state === "ready") b.textContent = "アップデート " + u.ver
+    if (u.state === "loading") b.textContent = "ダウンロード中 " + u.pct + "%"
+    if (u.state === "installing") b.textContent = "インストール中…"
+  })
+  $("upd").onclick = () => shell.update()
+
+  $("reload").onclick = (e) => shell.reload(e.shiftKey)
+</script>
+</body>
+</html>

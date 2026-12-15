@@ -1,0 +1,570 @@
+// 課題ダッシュボード デスクトップアプリ（Windows / Mac）
+// 画面はアプリの中で動かして、データは今までどおり Apps Script のサーバーとやりとりする。
+// 画面(HTML)はサーバーからもらって保存しておくので、次からはすぐ開ける。
+const electron = require("electron")
+const { app, BaseWindow, WebContentsView, BrowserWindow, Menu, shell, dialog, session, protocol, ipcMain, Notification, clipboard } = electron
+const path = require("path")
+const fs = require("fs")
+const crypto = require("crypto")
+const server = require("./server")
+const updater = require("./updater")
+
+const IS_MAC = process.platform === "darwin"
+const BAR = 36 // 上のバーの高さ
+const BG = "#0a0b0c"
+
+let win = null // ウィンドウ
+let bar = null // 上のバー
+let view = null // ダッシュボードの画面
+let loginWin = null
+let boot = null // サーバーからもらった { kind, html, token, user }
+let showing = "" // いま出している画面 "app" / "welcome" / "loading" / "offline"
+let quitting = false
+let startedAt = Date.now()
+let newUi = false // 画面の新しい版が届いているか
+let update = null // 新しいアプリのバージョン情報
+let updating = false
+
+// ---------- 起動前の準備 ----------
+if (!app.requestSingleInstanceLock()) app.exit(0)
+
+// Mac：アップデートのたびに「キーチェーンへのアクセス」を聞かれないようにする
+if (IS_MAC) app.commandLine.appendSwitch("use-mock-keychain")
+
+// Googleのログインで「安全でないブラウザ」と言われないよう、ふつうのChromeとして名乗る
+const chromeVer = (process.versions.chrome || "140.0.0.0").split(".")[0]
+app.userAgentFallback = IS_MAC
+  ? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeVer + ".0.0.0 Safari/537.36"
+  : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeVer + ".0.0.0 Safari/537.36"
+
+// ダッシュボードの画面は kadai://app/ で出す（安全なページとして扱う）
+protocol.registerSchemesAsPrivileged([{
+  scheme: "kadai",
+  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true }
+}])
+
+if (process.platform === "win32") app.setAppUserModelId("com.cookie.kadaidashboard")
+
+// ---------- 保存ファイル ----------
+function dataFile(name) {
+  return path.join(app.getPath("userData"), name)
+}
+function readData(name) {
+  try { return JSON.parse(fs.readFileSync(dataFile(name), "utf8")) } catch (e) { return null }
+}
+function writeData(name, value) {
+  try { fs.writeFileSync(dataFile(name), JSON.stringify(value)) } catch (e) {}
+}
+function removeData(name) {
+  try { fs.unlinkSync(dataFile(name)) } catch (e) {}
+}
+
+// 画面の「中身の版」。ユーザーごとの設定(CONFIG)は毎回かわるので外して比べる
+function uiHash(html) {
+  const body = String(html || "").replace(/let CONFIG = [\s\S]*?; \/\/ doGet/, "let CONFIG; // doGet")
+  return crypto.createHash("md5").update(body).digest("hex")
+}
+
+// google.script.run のかわりを <head> の一番はじめに入れる
+function pageHtml() {
+  // アプリ用の小さな追加：スクロールバーを暗い色に（Windowsで灰色の太いバーにならないように）
+  const style = "<style>::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}" +
+    "::-webkit-scrollbar-thumb{background:#ffffff26;border-radius:10px;border:2px solid transparent;background-clip:content-box}" +
+    "::-webkit-scrollbar-thumb:hover{background-color:#ffffff40}::-webkit-scrollbar-corner{background:transparent}</style>"
+  const shim = style + "<script>" + fs.readFileSync(path.join(__dirname, "shim.js"), "utf8") + "</script>"
+  const html = boot && boot.html ? boot.html : "<!DOCTYPE html><html><head></head><body></body></html>"
+  const head = html.match(/<head[^>]*>/i)
+  if (!head) return shim + html
+  const at = head.index + head[0].length
+  return html.slice(0, at) + shim + html.slice(at)
+}
+
+// ---------- ウィンドウ ----------
+function makeWindow() {
+  const saved = readData("window.json") || {}
+  win = new BaseWindow({
+    width: saved.width || 1280,
+    height: saved.height || 820,
+    x: saved.x,
+    y: saved.y,
+    minWidth: 420,
+    minHeight: 520,
+    title: "課題ダッシュボード",
+    backgroundColor: BG,
+    titleBarStyle: "hidden",
+    trafficLightPosition: { x: 14, y: 12 },
+    titleBarOverlay: IS_MAC ? false : { color: BG, symbolColor: "#c9cbd0", height: BAR }
+  })
+  if (saved.max) win.maximize()
+
+  const prefs = { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, spellcheck: false }
+  bar = new WebContentsView({ webPreferences: prefs })
+  bar.setBackgroundColor(BG)
+  view = new WebContentsView({ webPreferences: prefs })
+  view.setBackgroundColor(BG)
+  win.contentView.addChildView(bar)
+  win.contentView.addChildView(view)
+  bar.webContents.loadFile(path.join(__dirname, "pages", "bar.html"), { query: { os: process.platform } })
+  // バーが読みこみ直されても、いまの状態を送り直す
+  bar.webContents.on("did-finish-load", () => {
+    Object.keys(barNow).forEach((k) => bar.webContents.send(k, barNow[k]))
+  })
+  fit()
+  win.on("resize", fit)
+  win.on("maximize", fit)
+  win.on("unmaximize", fit)
+  win.on("enter-full-screen", fit)
+  win.on("leave-full-screen", fit)
+
+  win.on("close", (e) => {
+    const b = win.getNormalBounds()
+    writeData("window.json", { x: b.x, y: b.y, width: b.width, height: b.height, max: win.isMaximized() })
+    // Mac はウィンドウを閉じてもアプリは残す（Dockから戻せる）
+    if (IS_MAC && !quitting) {
+      e.preventDefault()
+      win.hide()
+    }
+  })
+  win.on("closed", () => {
+    win = null
+    bar = null
+    view = null
+  })
+
+  watchView(view.webContents)
+}
+
+function fit() {
+  if (!win) return
+  const size = win.getContentBounds()
+  const top = win.isFullScreen() ? 0 : BAR
+  bar.setBounds({ x: 0, y: 0, width: size.width, height: top })
+  view.setBounds({ x: 0, y: top, width: size.width, height: Math.max(0, size.height - top) })
+}
+
+const barNow = {} // バーに出している状態（バーが読みこまれたら送り直す）
+function toBar(name, data) {
+  barNow[name] = data
+  if (bar && !bar.webContents.isDestroyed()) bar.webContents.send(name, data)
+}
+function toView(name, data) {
+  if (view && !view.webContents.isDestroyed()) view.webContents.send(name, data)
+}
+
+// アプリに入っているページ（ログイン案内など）を出す
+function showPage(name, message) {
+  if (!view) return
+  showing = name
+  view.webContents.loadFile(path.join(__dirname, "pages", name + ".html"), { query: { msg: message || "" } })
+}
+
+// ダッシュボードの画面を出す
+function showApp() {
+  if (!view || !boot) return
+  showing = "app"
+  newUi = false
+  toBar("newui", false)
+  view.webContents.loadURL("kadai://app/")
+  setTimeout(updateBadge, 9000)
+}
+
+// ---------- サーバーから画面をもらう ----------
+let booting = null
+function refreshBoot() {
+  if (booting) return booting
+  booting = (async () => {
+    toBar("state", "sync")
+    try {
+      const got = await server.boot()
+      const old = boot
+      const changed = !old || old.kind !== got.kind || old.user !== got.user || uiHash(old.html) !== uiHash(got.html)
+      boot = got
+      writeData("boot.json", got)
+      toBar("state", "ok")
+      if (showing !== "app" || (old && old.user !== got.user) || got.kind !== "app") showApp()
+      else if (changed) {
+        // 起動してすぐなら、そのまま新しい画面にする。使っている途中なら上のバーで知らせる
+        if (Date.now() - startedAt < 20000) showApp()
+        else {
+          newUi = true
+          toBar("newui", true)
+        }
+      }
+      return true
+    } catch (err) {
+      if (err.code === "LOGIN") {
+        toBar("state", "login")
+        if (showing !== "app") showPage("welcome")
+        else openLogin()
+      } else {
+        toBar("state", err.code === "OFFLINE" ? "offline" : "error")
+        // 前に保存した画面があればそれを出す。なければオフラインの案内
+        if (showing !== "app") {
+          if (boot && boot.html) showApp()
+          else showPage("offline", err.message)
+        }
+      }
+      return false
+    } finally {
+      booting = null
+    }
+  })()
+  return booting
+}
+
+// ---------- Googleログイン ----------
+function openLogin(url) {
+  if (loginWin) {
+    loginWin.show()
+    loginWin.focus()
+    return
+  }
+  loginWin = new BrowserWindow({
+    width: 500,
+    height: 700,
+    title: "Googleでログイン",
+    backgroundColor: "#ffffff",
+    autoHideMenuBar: true,
+    webPreferences: { contextIsolation: true, sandbox: true }
+  })
+  loginWin.loadURL(url || server.loginUrl())
+  const check = async () => {
+    if (!loginWin) return
+    let host = ""
+    try { host = new URL(loginWin.webContents.getURL()).host } catch (e) {}
+    // Googleのログインが終わって Apps Script まで戻ってきたら、画面をもらってみる
+    if (!/(^|\.)script\.google(usercontent)?\.com$|^localhost(:\d+)?$|^127\.0\.0\.1(:\d+)?$/.test(host)) return
+    if (await refreshBoot()) {
+      if (loginWin) loginWin.close()
+    }
+  }
+  loginWin.webContents.on("did-finish-load", check)
+  loginWin.webContents.on("did-navigate", () => setTimeout(check, 300))
+  loginWin.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) shell.openExternal(url)
+    return { action: "deny" }
+  })
+  loginWin.on("closed", () => {
+    loginWin = null
+  })
+}
+
+async function logout() {
+  // Google のクッキーと、この画面に保存していたものを消す
+  await session.defaultSession.clearStorageData({ storages: ["cookies"] })
+  await session.defaultSession.clearStorageData({ origin: "kadai://app", storages: ["localstorage", "indexdb", "cachestorage", "serviceworkers"] })
+  boot = null
+  server.setToken("")
+  removeData("boot.json")
+  app.setBadgeCount(0)
+  showPage("welcome")
+  toBar("state", "login")
+}
+
+// ---------- 画面の中のリンクやポップアップ ----------
+const POPUP_OK = /^https:\/\/(accounts\.spotify\.com|accounts\.google\.com\/o\/oauth2|accounts\.google\.com\/signin\/oauth)/i
+
+function handleLink(url) {
+  if (/^https:\/\/accounts\.google\.com\/Logout/i.test(url)) {
+    logout()
+    return
+  }
+  if (/^https:\/\/accounts\.google\.com\/AccountChooser/i.test(url) || /[?&]authuser=\d/.test(url)) {
+    // アカウントを変える：いったんログアウトしてからログイン画面
+    logout().then(() => openLogin())
+    return
+  }
+  if (/^(https?|mailto):/i.test(url)) shell.openExternal(url)
+}
+
+function watchView(wc) {
+  wc.setWindowOpenHandler(({ url }) => {
+    // Spotify や Gmail 連携のログインは、アプリの中の小さいウィンドウで開く
+    if (url === "about:blank" || POPUP_OK.test(url)) {
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          width: 520,
+          height: 720,
+          autoHideMenuBar: true,
+          backgroundColor: "#ffffff",
+          webPreferences: { preload: undefined, contextIsolation: true, sandbox: true }
+        }
+      }
+    }
+    handleLink(url)
+    return { action: "deny" }
+  })
+  wc.on("will-navigate", (e, url) => {
+    if (url.startsWith("kadai://") || url.startsWith("file://")) return
+    e.preventDefault()
+    handleLink(url)
+  })
+  wc.on("did-fail-load", (e, code, desc, url, isMain) => {
+    if (isMain && code !== -3 && url.startsWith("kadai://")) showPage("offline")
+  })
+  wc.on("render-process-gone", () => {
+    if (showing === "app") setTimeout(showApp, 800)
+  })
+  wc.on("context-menu", (e, p) => rightMenu(wc, p))
+}
+
+// 右クリックメニュー（コピー・貼り付けなど）
+function rightMenu(wc, p) {
+  const items = []
+  if (p.linkURL && /^https?:/i.test(p.linkURL)) {
+    items.push({ label: "リンクをブラウザで開く", click: () => shell.openExternal(p.linkURL) })
+    items.push({ label: "リンクをコピー", click: () => clipboard.writeText(p.linkURL) })
+    items.push({ type: "separator" })
+  }
+  if (p.mediaType === "image" && p.srcURL) {
+    items.push({ label: "画像をコピー", click: () => wc.copyImageAt(p.x, p.y) })
+    items.push({ type: "separator" })
+  }
+  if (p.isEditable) {
+    items.push({ label: "切り取り", role: "cut", enabled: p.editFlags.canCut })
+    items.push({ label: "コピー", role: "copy", enabled: p.editFlags.canCopy })
+    items.push({ label: "貼り付け", role: "paste", enabled: p.editFlags.canPaste })
+    items.push({ label: "すべて選択", role: "selectAll" })
+  } else if (p.selectionText) {
+    items.push({ label: "コピー", role: "copy" })
+  }
+  while (items.length && items[items.length - 1].type === "separator") items.pop()
+  if (items.length && win) Menu.buildFromTemplate(items).popup()
+}
+
+// 再読み込み：shift付きならサーバーから画面をもらい直してから
+async function reloadApp(fresh) {
+  if (showing !== "app") return refreshBoot()
+  if (fresh || newUi) {
+    if (fresh) await refreshBoot()
+    showApp()
+  } else if (view) {
+    view.webContents.reload()
+  }
+}
+
+// ---------- ダウンロード ----------
+function setupDownloads(ses) {
+  ses.on("will-download", (e, item) => {
+    const folder = app.getPath("downloads")
+    const name = item.getFilename() || "download"
+    const ext = path.extname(name)
+    const base = path.basename(name, ext)
+    let file = path.join(folder, name)
+    for (let i = 1; fs.existsSync(file); i++) file = path.join(folder, base + " (" + i + ")" + ext)
+    item.setSavePath(file)
+    item.once("done", (ev, state) => {
+      if (state !== "completed") return
+      const note = new Notification({ title: "ダウンロードしました", body: path.basename(file), silent: true })
+      note.on("click", () => shell.showItemInFolder(file))
+      note.show()
+    })
+  })
+}
+
+// ---------- Dock の数字（未提出の数）----------
+async function updateBadge() {
+  if (!view || showing !== "app") return
+  try {
+    const n = await view.webContents.executeJavaScript(
+      "(function(){var e=document.querySelector('.mg-navlink[data-mg=\"go:tasks\"] em');return e?parseInt(e.textContent,10)||0:-1})()"
+    )
+    if (n >= 0) app.setBadgeCount(n)
+  } catch (e) {}
+}
+
+// ---------- アプリのアップデート ----------
+async function checkUpdate(byHand) {
+  if (updating) return
+  try {
+    update = await updater.check()
+    toBar("update", update ? { state: "ready", ver: update.ver } : { state: "none" })
+    if (byHand) {
+      if (update) startUpdate()
+      else dialog.showMessageBox(win, { type: "info", message: "最新のバージョンです", detail: "いまのバージョン: " + app.getVersion(), buttons: ["OK"] })
+    }
+  } catch (err) {
+    if (byHand) dialog.showMessageBox(win, { type: "warning", message: "アップデートを確認できませんでした", detail: err.message, buttons: ["OK"] })
+  }
+}
+
+async function startUpdate() {
+  if (!update || updating) return
+  const ask = await dialog.showMessageBox(win, {
+    type: "info",
+    message: "新しいバージョン " + update.ver + " があります",
+    detail: (update.notes ? update.notes.slice(0, 600) + "\n\n" : "") + "更新すると、アプリが一度閉じて自動でもう一度開きます。",
+    buttons: ["今すぐ更新", "あとで"],
+    defaultId: 0,
+    cancelId: 1
+  })
+  if (ask.response !== 0) return
+  updating = true
+  try {
+    const file = await updater.download(update, (pct) => {
+      toBar("update", { state: "loading", pct: pct })
+      if (win) win.setProgressBar(pct / 100)
+    })
+    toBar("update", { state: "installing" })
+    updater.install(file)
+    quitting = true
+    app.quit()
+  } catch (err) {
+    updating = false
+    if (win) win.setProgressBar(-1)
+    toBar("update", { state: "ready", ver: update.ver })
+    const r = await dialog.showMessageBox(win, {
+      type: "warning",
+      message: "アップデートできませんでした",
+      detail: err.message + "\n\nGitHub のページから入れ直すこともできます。",
+      buttons: ["ページを開く", "閉じる"],
+      defaultId: 0,
+      cancelId: 1
+    })
+    if (r.response === 0) shell.openExternal(update.page || updater.RELEASES_PAGE)
+  }
+}
+
+// ---------- メニュー ----------
+function makeMenu() {
+  const appItems = [
+    { label: "課題ダッシュボードについて", role: "about" },
+    { label: "アップデートを確認…", click: () => checkUpdate(true) },
+    { type: "separator" },
+    { label: "ログアウト", click: () => logout() }
+  ]
+  const template = [
+    IS_MAC
+      ? { label: app.name, submenu: appItems.concat([{ type: "separator" }, { role: "hide", label: "課題ダッシュボードを隠す" }, { role: "hideOthers", label: "ほかを隠す" }, { role: "unhide", label: "すべてを表示" }, { type: "separator" }, { role: "quit", label: "課題ダッシュボードを終了" }]) }
+      : { label: "ファイル", submenu: appItems.slice(1).concat([{ type: "separator" }, { role: "quit", label: "終了" }]) },
+    {
+      label: "編集",
+      submenu: [
+        { role: "undo", label: "取り消す" },
+        { role: "redo", label: "やり直す" },
+        { type: "separator" },
+        { role: "cut", label: "切り取り" },
+        { role: "copy", label: "コピー" },
+        { role: "paste", label: "貼り付け" },
+        { role: "selectAll", label: "すべて選択" }
+      ]
+    },
+    {
+      label: "表示",
+      submenu: [
+        { label: "再読み込み", accelerator: "CmdOrCtrl+R", click: () => reloadApp(false) },
+        { label: "画面をサーバーから読み直す", accelerator: "CmdOrCtrl+Shift+R", click: () => reloadApp(true) },
+        { type: "separator" },
+        { label: "大きく", accelerator: "CmdOrCtrl+Plus", click: () => zoom(0.5) },
+        { label: "小さく", accelerator: "CmdOrCtrl+-", click: () => zoom(-0.5) },
+        { label: "元の大きさ", accelerator: "CmdOrCtrl+0", click: () => zoom(0) },
+        { type: "separator" },
+        { role: "togglefullscreen", label: "フルスクリーン" },
+        { label: "開発者ツール", accelerator: IS_MAC ? "Alt+Cmd+I" : "Ctrl+Shift+I", click: () => view && view.webContents.toggleDevTools() }
+      ]
+    },
+    { role: "windowMenu", label: "ウインドウ" }
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+function zoom(step) {
+  if (!view) return
+  const wc = view.webContents
+  wc.setZoomLevel(step === 0 ? 0 : Math.max(-3, Math.min(4, wc.getZoomLevel() + step)))
+}
+
+// ---------- バーやページからの合図 ----------
+function fromOurPage(e) {
+  const url = e.senderFrame ? e.senderFrame.url : ""
+  return url.startsWith("file://")
+}
+
+ipcMain.handle("rpc", async (e, fn, args) => {
+  const url = e.senderFrame ? e.senderFrame.url : ""
+  if (!url.startsWith("kadai://app/")) return { ok: false, msg: "許可されていない呼び出しです" }
+  try {
+    return await server.call(String(fn), Array.isArray(args) ? args : [])
+  } catch (err) {
+    if (err.code === "LOGIN") openLogin()
+    if (err.code === "OFFLINE") toBar("state", "offline")
+    return { ok: false, code: err.code || "ERR", msg: err.message }
+  }
+})
+
+ipcMain.handle("info", (e) => ({ version: app.getVersion(), os: process.platform }))
+
+ipcMain.on("shell", (e, what) => {
+  if (!fromOurPage(e)) return
+  if (what === "login") openLogin()
+  if (what === "retry") refreshBoot()
+  if (what === "reload") reloadApp(false)
+  if (what === "fresh") reloadApp(true)
+  if (what === "newui") showApp()
+  if (what === "update") startUpdate()
+})
+
+// ---------- 起動 ----------
+app.on("second-instance", () => {
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+})
+
+app.on("activate", () => {
+  if (win) win.show()
+})
+
+app.on("before-quit", () => {
+  quitting = true
+})
+
+app.on("window-all-closed", () => {
+  if (!IS_MAC) app.quit()
+})
+
+app.whenReady().then(async () => {
+  app.setAboutPanelOptions({ applicationName: "課題ダッシュボード", applicationVersion: app.getVersion(), copyright: "Cookie" })
+
+  // kadai://app/ で保存しておいた画面を返す
+  protocol.handle("kadai", (req) => {
+    const url = new URL(req.url)
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      return new Response(pageHtml(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } })
+    }
+    return new Response("not found", { status: 404 })
+  })
+
+  // 画面からの許可のお願い（マイク・通知など）。ダッシュボードの画面だけ全部OK
+  session.defaultSession.setPermissionRequestHandler((wc, perm, done, details) => {
+    const from = (details && details.requestingUrl) || wc.getURL()
+    if (from.startsWith("kadai://")) return done(true)
+    done(["fullscreen", "clipboard-sanitized-write", "mediaKeySystem"].includes(perm))
+  })
+  setupDownloads(session.defaultSession)
+  makeMenu()
+  makeWindow()
+
+  boot = readData("boot.json")
+  if (boot && boot.token) server.setToken(boot.token)
+  showPage("loading")
+
+  // 保護された音楽(Spotify)を鳴らす部品の準備。はじめての起動のときはダウンロードがある
+  if (electron.components) {
+    try {
+      await Promise.race([electron.components.whenReady(), new Promise((ok) => setTimeout(ok, 20000))])
+    } catch (e) {}
+  }
+
+  if (boot && boot.html) showApp()
+  refreshBoot()
+
+  setInterval(() => {
+    if (!updating) refreshBoot()
+  }, 2 * 60 * 60 * 1000)
+  setInterval(updateBadge, 60 * 1000)
+  setTimeout(() => checkUpdate(false), 8000)
+  setInterval(() => checkUpdate(false), 6 * 60 * 60 * 1000)
+})

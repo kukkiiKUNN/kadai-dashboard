@@ -1,0 +1,18 @@
+/* アプリに入っているページ共通の見た目（グラファイト） */
+:root{--bg:#0a0b0c;--panel:#18191b;--raised:#242528;--muted:#a6a9af;--line:#ffffff16;--ink:#f5f5f7;--hot:#ff8975}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Segoe UI",Meiryo,sans-serif;-webkit-font-smoothing:antialiased}
+body{display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% -10%,#24262a 0,#0a0b0c 62%)}
+.card{width:min(420px,100%);text-align:center;display:flex;flex-direction:column;align-items:center}
+.logo{width:64px;height:64px;filter:drop-shadow(0 10px 24px #000a)}
+.logo svg{display:block}
+h1{font-size:22px;font-weight:700;margin:22px 0 6px;letter-spacing:.02em}
+p{margin:0;color:var(--muted);font-size:14px}
+.btn{margin-top:28px;display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 24px;border-radius:999px;border:0;background:#f5f5f7;color:#111214;font:600 15px/1 inherit;font-family:inherit;cursor:pointer;transition:transform .15s,background .15s}
+.btn:hover{background:#fff;transform:translateY(-1px)}
+.btn:active{transform:none}
+.note{margin-top:18px;font-size:12px;color:#7d8086;max-width:330px}
+.ver{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:11px;color:#5f6268}
+.ring{width:34px;height:34px;border-radius:50%;border:3px solid #ffffff1c;border-top-color:#f5f5f7;animation:spin .9s linear infinite;margin-top:26px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.icon-big{width:64px;height:64px;border-radius:20px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
