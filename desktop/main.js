@@ -23,6 +23,8 @@ let showing = "" // いま出している画面 "app" / "welcome" / "loading" / 
 let quitting = false
 let startedAt = Date.now()
 let newUi = false // 画面の新しい版が届いているか
+let lastBootAt = 0 // サーバーに画面を確かめにいった時間
+let awayTimer = null
 let update = null // 新しいアプリのバージョン情報
 let updating = false
 
@@ -143,6 +145,15 @@ function makeWindow() {
   win.on("unmaximize", fit)
   win.on("enter-full-screen", fit)
   win.on("leave-full-screen", fit)
+  // 使っていない間に新しい画面が届いていたら、自動で入れかえる
+  win.on("blur", applyWhenAway)
+  win.on("minimize", applyWhenAway)
+  win.on("hide", applyWhenAway)
+  // アプリに戻ってきた時、前に確かめてから5分以上たっていたら、新しい画面がないか確かめる
+  win.on("focus", () => {
+    clearTimeout(awayTimer)
+    if (!updating && Date.now() - lastBootAt > 5 * 60 * 1000) refreshBoot()
+  })
 
   win.on("close", (e) => {
     const b = win.getNormalBounds()
@@ -197,11 +208,39 @@ function showApp() {
   setTimeout(updateBadge, 9000)
 }
 
+// ---------- 新しい画面を自動で入れる ----------
+// 本番の画面が新しくなっていたら、アプリを使っていない時(ほかのアプリを見ている・最小化)が
+// 30秒続いたところで、そのまま新しい画面にする。
+// ただし、音が鳴っている・文字を打ちかけ・何かの画面を開いている時は入れかえない (上のバーで知らせるだけ)
+function applyWhenAway() {
+  clearTimeout(awayTimer)
+  if (!newUi || !win || win.isDestroyed()) return
+  if (win.isFocused() && win.isVisible() && !win.isMinimized()) return // 使っている途中
+  awayTimer = setTimeout(async () => {
+    if (!newUi || !win || win.isDestroyed() || win.isFocused() || showing !== "app" || !view) return
+    if (view.webContents.isCurrentlyAudible()) { awayTimer = setTimeout(applyWhenAway, 60000); return } // 音楽中はあとで
+    let busy = true
+    try {
+      busy = await view.webContents.executeJavaScript(`(() => {
+        const a = document.activeElement
+        const typing = !!(a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && /^(text|search|email|url|number)?$/.test(a.type)) || a.isContentEditable) && (a.value || a.textContent || "").trim())
+        const open = !!document.querySelector("dialog[open], .overlay.show, #mg-tour:not([hidden]), #cred-overlay.show")
+        const timer = !!document.querySelector(".mg-float:not([hidden])")
+        return typing || open || timer
+      })()`, true)
+    } catch (e) { busy = true }
+    if (busy) { awayTimer = setTimeout(applyWhenAway, 60000); return }
+    step("new ui applied while away")
+    showApp()
+  }, 30000)
+}
+
 // ---------- サーバーから画面をもらう ----------
 let booting = null
 function refreshBoot() {
   if (booting) return booting
   booting = (async () => {
+    lastBootAt = Date.now()
     toBar("state", "sync")
     try {
       step("boot fetch")
@@ -219,6 +258,7 @@ function refreshBoot() {
         else {
           newUi = true
           toBar("newui", true)
+          applyWhenAway() // アプリを使っていなければ、少ししたら自動で入れかえる
         }
       }
       return true
