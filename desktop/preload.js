@@ -7,6 +7,9 @@ if (location.protocol === "kadai:" && location.host === "app") {
   contextBridge.exposeInMainWorld("kadaiApp", {
     openCampus,
     call: (fn, args) => ipcRenderer.invoke("rpc", fn, args),
+    // Googleの権限を足す画面をアプリの中で開く。終わったら onAuthDone が呼ばれる
+    openAuth: (url) => ipcRenderer.send("open-auth", url),
+    onAuthDone: (fn) => ipcRenderer.on("auth-done", () => fn()),
     // このパソコンの Claude Code / Codex
     cli: {
       list: () => ipcRenderer.invoke("cli-list"),

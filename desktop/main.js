@@ -344,6 +344,34 @@ function openLogin(url) {
   })
 }
 
+// Googleの権限を足すウィンドウ（サイトの「Googleの権限」から開く）。許可が終わるとGoogleが自分で閉じる
+let authWin = null
+function openAuth(url) {
+  let host = ""
+  try { host = new URL(url).host } catch (e) {}
+  if (!/^(script\.google\.com|accounts\.google\.com)$/.test(host)) return
+  if (authWin) { authWin.loadURL(url); authWin.focus(); return }
+  authWin = new BrowserWindow({
+    width: 500, height: 700, title: "Googleの権限", backgroundColor: "#ffffff", autoHideMenuBar: true,
+    parent: win || undefined, webPreferences: { contextIsolation: true, sandbox: true }
+  })
+  authWin.loadURL(url)
+  authWin.webContents.setWindowOpenHandler(({ url }) => {
+    let h = ""
+    try { h = new URL(url).host } catch (e) {}
+    if (/^(accounts\.google\.com|script\.google\.com)$/.test(h)) {
+      return { action: "allow", overrideBrowserWindowOptions: { width: 480, height: 640, autoHideMenuBar: true, backgroundColor: "#ffffff", webPreferences: { contextIsolation: true, sandbox: true } } }
+    }
+    if (/^https?:/i.test(url)) shell.openExternal(url)
+    return { action: "deny" }
+  })
+  authWin.on("closed", () => {
+    authWin = null
+    // 画面に「もう一度確かめて」と知らせる
+    if (view) view.webContents.send("auth-done")
+  })
+}
+
 async function logout() {
   // Google のクッキーと、この画面に保存していたものを消す
   await session.defaultSession.clearStorageData({ storages: ["cookies"] })
@@ -599,6 +627,7 @@ function fromApp(e) {
   return !!e.senderFrame && e.senderFrame === e.sender.mainFrame &&
     e.sender === view?.webContents && e.senderFrame.url.startsWith("kadai://app/")
 }
+ipcMain.on("open-auth", (e, url) => { if (fromApp(e)) openAuth(String(url || "")) })
 ipcMain.handle("cli-list", async (e) => (fromApp(e) ? cli.list() : []))
 ipcMain.handle("cli-ask", async (e, req) => {
   if (!fromApp(e)) return { ok: false, msg: "許可されていない呼び出しです" }
