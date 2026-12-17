@@ -131,6 +131,7 @@ if ('scrollRestoration' in history) {
 <section id="news" class="wrap section split">
 <div><div class="micro">RELEASE NOTES</div><h2>更新情報</h2></div>
 <div class="lines">
+<article class="reveal"><div><time datetime="2026-12-17">2026.12.17</time><span>デスクトップ版 v1.0.8</span></div><h3>Codexが操作できるアプリを確認</h3><p>AIアシスタントでCodexを選ぶと、入力欄の「画面操作」から、オフ・アプリごとに確認・フルアクセスを選べます。処理中は「停止」で中断できます。<a href="#screen-access">画面操作の許可について</a> ／ <a href="#download">最新版をダウンロード</a></p></article>
 <article class="reveal"><div><time datetime="2026-12-17">2026.12.17</time><span>デスクトップ版 v1.0.7</span></div><h3>AIの日本語表示と添付ファイルを修正</h3><p>Claude Code・Codexの回答が文字化けする問題を直しました。同名の資料も別々に保存し、添付が大きすぎるときは送信前にお知らせします。<a href="#download">最新版をダウンロード</a> ／ <a href="https://github.com/kukkiiKUNN/kadai-dashboard/releases/latest">最新の配布情報</a></p></article>
 <article class="reveal"><div><time datetime="2026-12-17">2026.12.17</time><span>Web版 v1.6.2</span></div><h3>AIに送る資料を一つずつ確認</h3><p>「AIに聞く」で先生の資料や自分の提出物を確認し、不要な添付は個別に外せます。課題の再取得、集中タイマー、PDF圧縮も改善しました。<a href="#faq">AIに送る情報について</a></p></article>
 <article class="reveal"><div><time datetime="2026-12-15">2026.12.15</time><span>キャンパスマップ</span></div><h3>近大高専 名張キャンパスを3Dで公開</h3><p>施設名を検索すると、地図がその場所に近づきます。<a href="#download">アプリ版 v1.0.2</a> では、右上の「マップ」からオフラインでも開けます。<a href="./campus/">3Dマップを開く</a></p></article>
@@ -147,6 +148,7 @@ if ('scrollRestoration' in history) {
 <details><summary>ベータ版でログインや音楽再生ができないときは？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>ベータ版ではGoogleログインやアプリ内でのSpotify再生ができない場合があります。ログインできないときはWebアプリを、音楽を聴くときは内蔵音楽かSpotifyの公式アプリをお試しください。</p></details>
 <details><summary>チェックを入れると提出されますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>チェックは自分の作業を記録するためのものです。提出や提出状況の確認は、課題の詳細にある「Classroomで開く」から行ってください。</p></details>
 <details><summary>スマホでも使えますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>パソコン、タブレット、スマホのブラウザに合わせて画面が変わります。課題のチェックリストは利用中の端末に保存されます。</p></details>
+<details id="screen-access"><summary>Codexの画面操作はどこで許可できますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>PC版 v1.0.8 以降で、AIアシスタントのモデルをCodexに切り替え、入力欄の「画面操作」を開きます。Computer Useに対応したCodex CLIとOS側の許可が必要です。</p><p><strong>アプリごとに確認（初期設定）</strong>では、表示されたアプリ名を確認して許可か拒否を選びます。<strong>オフ</strong>では申請を拒否します。</p><p><strong>フルアクセス</strong>を選び、最初の通常の申請で「今回だけフルアクセス」を押すと、同じ依頼中はほかのアプリの通常の申請も自動で許可します。機密情報がある画面は先に閉じてください。依頼の終了か「停止」で許可は解除されます。実行済みの操作は元に戻りません。</p></details>
 <details><summary>AI に送った内容はどうなりますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>質問や直近の会話、選択した課題の本文や添付資料は、入力欄に表示されているAIで処理されます。通常は Google Gemini、PC版では Claude Code や Codex も選べます。添付には先生の資料や自分の提出物が含まれることがあります。送信前に確認し、不要な資料は × で外してください。質問の一部が管理者向けに記録されることがあります。個人情報や、送信が認められていない教材を入力しないでください。</p><button class="termsLink">利用規約とプライバシーを読む <svg class="ico" aria-hidden="true"><use href="#right"/></svg></button></details>
 </div></section>
 
@@ -177,6 +179,7 @@ if ('scrollRestoration' in history) {
       <p>Classroomの科目名、課題名、期限、点数、提出状況、リンクなどの一覧は、表示を速くするため端末に保存し、サーバー側でも利用者別に最大6時間キャッシュします。課題本文は詳細を開いたときに取得します。共用端末では利用後にログアウトし、必要に応じてブラウザのサイトデータも消してください。</p>
       <h2>5　AIアシスタント</h2>
       <p>回答を作るため、質問と直近の会話、選択した課題の本文、資料のテキスト、リンク、PDFや画像などを選択中のAIに送ります。Google Gemini 4 Hydrogenには質問に追加した画像も送信します。PC版でClaude Code（Anthropic）やCodex（OpenAI）を選ぶと、パソコンにインストールした各ツールを通じて処理されます。各ツールのアカウント設定と利用条件をご確認ください。PC版では設定に応じて、課題を開いて読み込んだ資料やAIの制作物が端末に保存されます。送信対象から外しても保存済みのファイルは端末に残ります。個人情報、秘密、送信の許可がない教材や写真は入力しないでください。<a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener noreferrer">Googleのプライバシーポリシー</a></p>
+      <p>PC版でCodexの画面操作を許可すると、対象アプリに表示された情報がCodexに送られ、クリックや入力が行われる場合があります。フルアクセスを選ぶと、今回の依頼でほかのアプリにも操作範囲が広がります。OSの権限やファイルへのアクセス範囲は変更しません。</p>
       <p>本人のチャット履歴に会話文や添付画像の枚数を保存します。管理者向けには、利用状況の確認や不正対策のため、識別コード、日時、モード、設定に応じて質問の冒頭最大60文字を記録します。不適切と判定された場合は設定にかかわらず最大300文字を記録します。短い質問は全文が含まれることがあります。</p>
       <h2>6　共有と外部サービス</h2>
       <p>質問板や共有ノート、自習室に投稿した情報は各機能の参加者に表示されます。フレンド申請、DM、スタンプ、既読情報はサーバーに、履歴は端末にも保存します。自習室や更新通知の一部にはFirebaseを使用します。Desk Dropは承認後に端末間通信または暗号化したデータの一時中継を使います。受信履歴の端末保存は初期設定でオンです。</p>
