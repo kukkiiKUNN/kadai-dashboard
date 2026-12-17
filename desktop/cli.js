@@ -77,7 +77,7 @@ function snapshot(dir) {
 
 // 聞く。req = { tool, prompt, files: [{ name, text } か { name, data(base64) }] }
 // workDir があれば、そこを作業フォルダにして、その中にだけファイルを作れるようにする
-async function ask(req, workDir) {
+async function ask(req, workDir, access) {
   const tool = String(req && req.tool)
   if (!TOOLS.includes(tool)) return { ok: false, msg: "使えないAIです" }
   const exe = await findOne(tool)
@@ -121,20 +121,14 @@ async function ask(req, workDir) {
       prompt = "今回の資料の場所は " + folder + " です。この中の " + JSON.stringify(names) + " だけを参照し、以前の資料は参照しないでください。\n" + prompt
     }
 
-    const outFile = path.join(os.tmpdir(), "kadai-ai-answer-" + Date.now() + ".txt")
-    // 質問は引数ではなく入力（stdin）で渡す（文字がこわれない・Windowsでも安全）
-    // 作業フォルダがあるときだけ、ファイルを作る・直すのを許す（場所はそのフォルダの中だけ）
-    const args = tool === "claude"
-      ? ["-p", "--output-format", "text", "--allowedTools", workDir ? "Read,Glob,Grep,Write,Edit" : "Read,Glob,Grep"]
-      : ["exec", "--skip-git-repo-check", "--sandbox", workDir ? "workspace-write" : "read-only", "--color", "never", "-o", outFile, "-"]
     const before = workDir ? snapshot(workDir) : null
-
-    const res = await run(exe, args, dir, prompt)
+    const res = tool === "codex"
+      ? await require("./codex").runCodex(exe, dir, prompt, !!workDir,
+          { ...process.env, PATH: await getPath(), NO_COLOR: "1" }, access)
+      : await run(exe, ["-p", "--output-format", "text", "--allowedTools",
+          workDir ? "Read,Glob,Grep,Write,Edit" : "Read,Glob,Grep"], dir, prompt)
+    if (res.msg) return { ok: false, msg: res.msg }
     let text = res.out
-    if (tool === "codex") {
-      try { text = fs.readFileSync(outFile, "utf8") } catch (e) {}
-      try { fs.unlinkSync(outFile) } catch (e) {}
-    }
     text = String(text || "").trim()
     if (res.timeout) return { ok: false, msg: "時間がかかりすぎたので止めたよ（5分）" }
     if (!text || res.code !== 0) {

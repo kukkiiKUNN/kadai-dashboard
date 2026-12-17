@@ -156,6 +156,7 @@ function makeWindow() {
   })
 
   win.on("close", (e) => {
+    stopCodex()
     const b = win.getNormalBounds()
     writeData("window.json", { x: b.x, y: b.y, width: b.width, height: b.height, max: win.isMaximized() })
     // Mac はウィンドウを閉じてもアプリは残す（Dockから戻せる）
@@ -214,10 +215,10 @@ function showApp() {
 // ただし、音が鳴っている・文字を打ちかけ・何かの画面を開いている時は入れかえない (上のバーで知らせるだけ)
 function applyWhenAway() {
   clearTimeout(awayTimer)
-  if (!newUi || !win || win.isDestroyed()) return
+  if (!newUi || !win || win.isDestroyed() || currentCodex) return
   if (win.isFocused() && win.isVisible() && !win.isMinimized()) return // 使っている途中
   awayTimer = setTimeout(async () => {
-    if (!newUi || !win || win.isDestroyed() || win.isFocused() || showing !== "app" || !view) return
+    if (currentCodex || !newUi || !win || win.isDestroyed() || win.isFocused() || showing !== "app" || !view) return
     if (view.webContents.isCurrentlyAudible()) { awayTimer = setTimeout(applyWhenAway, 60000); return } // 音楽中はあとで
     let busy = true
     try {
@@ -373,6 +374,7 @@ function openAuth(url) {
 }
 
 async function logout() {
+  stopCodex()
   // Google のクッキーと、この画面に保存していたものを消す
   await session.defaultSession.clearStorageData({ storages: ["cookies"] })
   await session.defaultSession.clearStorageData({ origin: "kadai://app", storages: ["localstorage", "indexdb", "cachestorage", "serviceworkers"] })
@@ -401,6 +403,11 @@ function handleLink(url) {
 }
 
 function watchView(wc) {
+  wc.on("did-start-navigation", (details) => {
+    if (details.isMainFrame && !details.isSameDocument) stopCodex()
+  })
+  wc.on("render-process-gone", stopCodex)
+  wc.on("destroyed", stopCodex)
   wc.setWindowOpenHandler(({ url }) => {
     // Spotify や Gmail 連携のログインは、アプリの中の小さいウィンドウで開く
     if (url === "about:blank" || POPUP_OK.test(url)) {
@@ -554,6 +561,7 @@ function makeMenu() {
   const appItems = [
     { label: "課題ダッシュボードについて", role: "about" },
     { label: "アップデートを確認…", click: () => checkUpdate(true) },
+    { label: "Codexの操作を停止", accelerator: "CmdOrCtrl+Shift+.", click: stopCodex },
     { label: "Googleの許可を確認…", click: () => openLogin(server.EXEC_URL + "?app=1") },
     { type: "separator" },
     { label: "ログアウト", click: () => logout() }
@@ -629,8 +637,46 @@ function fromApp(e) {
 }
 ipcMain.on("open-auth", (e, url) => { if (fromApp(e)) openAuth(String(url || "")) })
 ipcMain.handle("cli-list", async (e) => (fromApp(e) ? cli.list() : []))
-ipcMain.handle("cli-ask", async (e, req) => {
+let currentCodex = null
+function stopCodex() { currentCodex?.abort() }
+ipcMain.on("codex-stop", e => { if (fromApp(e)) stopCodex() })
+
+function accessFor(e, controller, mode) {
+  const { signal } = controller
+  const active = () => !signal.aborted && currentCodex === controller && win && !win.isDestroyed() && fromApp(e)
+  return {
+    mode, signal,
+    status(state, name) {
+      if (active()) toView("codex-access", { state, name })
+    },
+    async confirm(target, full) {
+      if (!active()) return "deny"
+      const buttons = ["許可しない", "このアプリを許可"]
+      if (full) buttons.push("今回だけフルアクセス")
+      const detail = [target.id === target.name ? "" : target.id,
+        "Codexがこのアプリの画面を読み、クリックや入力などを行えます。画面上の情報はCodexに送られる場合があります。",
+        full ? "フルアクセスでは、この依頼中、ほかのアプリへの通常のアクセス申請も自動で許可します。終了または停止で解除されます。" :
+          "許可は今回の依頼が終わるまでです。心当たりがない場合は拒否してください。"
+      ].filter(Boolean).join("\n\n")
+      // Only the local Electron dialog can grant access. No renderer IPC grants it.
+      const choice = await dialog.showMessageBox(win, {
+        title: "課題ダッシュボード  ·  Codex", type: full ? "warning" : "question",
+        message: "「" + target.name + "」の画面操作を許可しますか？",
+        detail, buttons, defaultId: 0, cancelId: 0, noLink: true, signal
+      })
+      if (!active()) return "deny"
+      if (choice.response === 2 && full) return "full"
+      return choice.response === 1 ? "allow" : "deny"
+    }
+  }
+}
+ipcMain.handle("cli-ask", async (e, req, screenMode) => {
   if (!fromApp(e)) return { ok: false, msg: "許可されていない呼び出しです" }
+  let controller = null
+  if (req?.tool === "codex") {
+    if (currentCodex) return { ok: false, msg: "進行中のCodexの依頼を停止してから送信してください。" }
+    currentCodex = controller = new AbortController()
+  }
   try {
     // work があれば「AIの制作物/<work>」を作業フォルダにして、そこにだけファイルを作らせる
     let workDir = null
@@ -638,8 +684,16 @@ ipcMain.handle("cli-ask", async (e, req) => {
       workDir = folder.where("AIの制作物", req.work)
       fs.mkdirSync(workDir, { recursive: true })
     }
-    return await cli.ask(req, workDir)
+    const mode = ["ask", "full"].includes(screenMode) ? screenMode : "off"
+    return await cli.ask(req, workDir, controller && accessFor(e, controller, mode))
   } catch (err) { return { ok: false, msg: "うまく動かなかったよ：" + err.message } }
+  finally {
+    if (controller && controller === currentCodex) {
+      controller.abort()
+      currentCodex = null
+      applyWhenAway()
+    }
+  }
 })
 
 // アプリ専用フォルダ（書類/課題ダッシュボード）
@@ -710,6 +764,7 @@ app.on("activate", () => {
 
 app.on("before-quit", () => {
   quitting = true
+  stopCodex()
 })
 
 app.on("window-all-closed", () => {

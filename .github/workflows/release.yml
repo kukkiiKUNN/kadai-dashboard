@@ -89,6 +89,9 @@ jobs:
       - name: 梱包時のファイル選択をテスト
         run: node build/test-dependencies.cjs
 
+      - name: Codexの画面操作の許可と停止をテスト
+        run: node --test build/test-codex.cjs
+
       - name: Electron（castLabs版）の本体を入れる
         run: node node_modules/electron/install.js
 
