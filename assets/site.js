@@ -56,7 +56,7 @@
   screen.onclick = e => { if (!ignoreClick || e.detail === 0) zoom(image); };
 
   // スライドの選択はページのスクロール位置から独立させる。
-  const path = step => 'assets/screens/' + step.dataset.screen + (size ? '-mobile.png' : '.png?v=stack');
+  const path = step => 'assets/screens/' + step.dataset.screen + (size ? '-mobile.png' : step.dataset.screen === 'ai' ? '.png?v=study111' : '.png?v=stack');
   function show(index) {
     if (index < 0 || index >= steps.length) return;
     const src = path(steps[index]);

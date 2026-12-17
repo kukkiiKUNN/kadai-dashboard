@@ -28,7 +28,7 @@ if ('scrollRestoration' in history) {
 <link rel="apple-touch-icon" sizes="180x180" href="assets/stack-touch.png">
 <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css?v=stable-scroll"><link rel="stylesheet" href="assets/fonts.css">
-<script src="assets/site.js?v=stable-scroll" defer></script>
+<script src="assets/site.js?v=study111" defer></script>
 </head>
 <body>
 <a class="skip" href="#download">アプリの選択へ</a>
@@ -61,7 +61,7 @@ if ('scrollRestoration' in history) {
 </header>
 <section class="hero wrap" aria-label="課題ダッシュボードの紹介">
 <div class="heroCopy">
-<a class="version" href="#news"><span>NEW</span> PC版 v1.0.10 を公開しました <svg class="ico" aria-hidden="true"><use href="#right"/></svg></a>
+<a class="version" href="#news"><span>NEW</span> PC版 v1.0.11 を公開しました <svg class="ico" aria-hidden="true"><use href="#right"/></svg></a>
 <h1>今日の課題を、<br>ひと目で。</h1>
 <p>Google Classroom の課題と時間割を一覧に。<br class="wide">締切を見たら、そのまま集中タイマーを開始。</p>
 <div class="actions"><a class="primary" href="https://script.google.com/macros/s/AKfycbwBlv-cuZsGApYzr4O4fPi-zavosX8A8kkFNkeyceqooSCzylUp0ZNyP1gsEkZwr8QV/exec" target="_blank" rel="noopener noreferrer">Webアプリを開く <svg class="ico" aria-hidden="true"><use href="#ext"/></svg></a><a href="#download" class="sub"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg> アプリ版を見る</a></div>
@@ -86,7 +86,7 @@ if ('scrollRestoration' in history) {
     <div id="featureList" role="group" aria-label="機能の選択">
       <button class="step" data-step="0" data-screen="today" aria-pressed="true"><small>01</small><b>今日の予定</b><strong>今日</strong><svg class="ico" aria-hidden="true"><use href="#right"/></svg><span>締切が近い課題と、次の授業をひと目で確認。空き時間に取りかかる課題を選べます。</span></button>
       <button class="step" data-step="1" data-screen="detail" aria-pressed="false"><small>02</small><b>課題の詳細とタイマー</b><strong>課題</strong><svg class="ico" aria-hidden="true"><use href="#right"/></svg><span>説明を読みながら、作業をチェックリストに分けます。時間を決めたら「集中する」でタイマーを開始。</span></button>
-      <button class="step" data-step="2" data-screen="ai" aria-pressed="false"><small>03</small><b>AIアシスタント</b><strong>AI</strong><svg class="ico" aria-hidden="true"><use href="#right"/></svg><span>解き方に迷ったら、途中の考え方を質問。回答は自分用のノートや暗記カードに残せます。</span></button>
+      <button class="step" data-step="2" data-screen="ai" aria-pressed="false"><small>03</small><b>AIアシスト</b><strong>AI</strong><svg class="ico" aria-hidden="true"><use href="#right"/></svg><span>解き方に迷ったら、途中の考え方を質問。回答は自分用のノートや暗記カードに残せます。</span></button>
       <button class="step" data-step="3" data-screen="music" aria-pressed="false"><small>04</small><b>勉強中の音楽</b><strong>音楽</strong><svg class="ico" aria-hidden="true"><use href="#right"/></svg><span>内蔵音楽とSpotifyを切り替え。Spotifyには利用申請・承認と連携が必要です。アプリ内のフル再生にはPremiumが必要です。</span></button>
 
     </div>
@@ -131,6 +131,15 @@ if ('scrollRestoration' in history) {
 <section id="news" class="wrap section split">
 <div><div class="micro">RELEASE NOTES</div><h2>更新情報</h2></div>
 <div class="lines">
+<article class="reveal" id="ai-study"><div><time datetime="2026-12-17">2026.12.17</time><span>デスクトップ版 v1.0.11</span></div><h3>質問に使う資料を、送る前に確認</h3>
+<p>課題から「AIに聞く」を開くと、最初は課題文だけが選ばれます。「資料を選ぶ」で必要なPDFを追加し、送信先とファイル名を確認できます。一度外した資料は更新しても戻りません。</p>
+<p>AIアシストの履歴に検索とピン留めを追加しました。会話ごとの下書きは、アプリの画面を読み込み直すまで保持されます。「再回答」は元の質問を入力欄に戻すので、内容を確認してから送れます。</p>
+<a href="assets/screens/ai.png?v=study111" aria-label="PC版のAIアシスト画面を拡大"><img loading="lazy" src="assets/screens/ai.png?v=study111" alt="左にチャットの履歴、右に斜方投射のグラフと回答、下に質問とモデル選択の入力欄" width="1440" height="900" style="display:block;width:100%;max-width:760px;height:auto;margin:20px 0 8px;border-radius:16px"></a>
+<p>設定は「基本」「学習」「連携とデータ」の3グループに整理しました。「PDF」「クロード」「フルアクセス」などのキーワードから目的の項目に移動できます。</p>
+<a href="assets/screens/ai-settings.png" aria-label="設定とAIアカウントの画面を拡大"><img loading="lazy" src="assets/screens/ai-settings.png" alt="左に設定検索と10カテゴリ、右にAIのアカウントと使用量、送信キーの設定" width="1440" height="900" style="display:block;width:100%;max-width:760px;height:auto;margin:20px 0 8px;border-radius:16px"></a>
+<p><small>PC版の表示例です。会話やアカウントは架空のものです。Web版の画面と資料の選び方は異なります。</small></p>
+<p>この版から、PCの自動更新で配布ファイルのSHA-256を確認します。Macでは前回のZIPが残っていれば、同じ部分を再利用してダウンロード量を減らします。</p>
+<p><a href="#ai-materials">課題資料の選び方</a> ／ <a href="#ai-login">AIアカウントと使用量</a> ／ <a href="#download">最新版をダウンロード</a></p></article>
 <article class="reveal" id="ai-accounts"><div><time datetime="2026-12-17">2026.12.17</time><span>デスクトップ版 v1.0.10</span></div><h3>CodexとClaude Codeのアカウントを管理</h3>
 <p>「設定」→「詳細設定」からログインとログアウトができます。プロフィールの「AIの使用量」では、今日と直近7日間の回答数を確認できます。</p>
 <p>Googleの権限と保存先が「確認中…」のままになる不具合を修正しました。Macでは「PCの権限」からシステム設定を開けます。</p>
@@ -158,12 +167,16 @@ if ('scrollRestoration' in history) {
 <details><summary>ベータ版でログインや音楽再生ができないときは？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>ベータ版ではGoogleログインやアプリ内でのSpotify再生ができない場合があります。ログインできないときはWebアプリを、音楽を聴くときは内蔵音楽かSpotifyの公式アプリをお試しください。</p></details>
 <details><summary>チェックを入れると提出されますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>チェックは自分の作業を記録するためのものです。提出や提出状況の確認は、課題の詳細にある「Classroomで開く」から行ってください。</p></details>
 <details><summary>スマホでも使えますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>パソコン、タブレット、スマホのブラウザに合わせて画面が変わります。課題のチェックリストは利用中の端末に保存されます。</p></details>
+<details id="ai-materials"><summary>課題のPDFや自分の提出物はAIに送られますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary>
+<p>PC版 v1.0.11 では「AIに聞く」を開くと課題文だけが選ばれます。候補の表示にはGoogleで閲覧できる資料を取得します。AIに送る資料は「資料を選ぶ」で指定してください。自分の提出物は送信のたびに選び直します。送信前にファイル名と送信先を確認できます。</p>
+<p>このPCに資料のコピーを残す場合は「設定」→「保存先とデータ」で「選択した課題資料をこのPCにも保存」をオンにします。初期設定はオフです。以前に保存した資料は自動で削除されません。</p>
+<p>Web版や古いPC版では、あらかじめ資料が選択されている場合があります。資料を更新したあとも、送信前に必ず確認してください。</p></details>
 <details id="ai-login"><summary>CodexやClaude Codeを使うには？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary>
-<p>PC版 v1.0.10 以降で、それぞれの公式CLIをインストールし、「設定」→「詳細設定」→「AIアカウント」を開きます。「ログイン」からブラウザで手続きを済ませ、「利用可能」と表示されたらAIアシスタントで選べます。未ログインや確認に失敗した場合は送信できません。</p>
+<p>PC版 v1.0.11 で、それぞれの公式CLIをインストールし、「設定」→「AIアシスト」→「アカウントと使用量」を開きます。「ログイン」からブラウザで手続きを済ませ、「利用可能」と表示されたらAIアシスタントで選べます。未ログインや確認に失敗した場合は送信できません。</p>
 <p>同じPCで公式CLIを使うほかのアプリとログイン状態を共有します。アカウントを切り替えるときは「ログアウト」してから、使いたいアカウントでログインしてください。Googleのログインには影響しません。</p>
-<p>プロフィールの「AIの使用量」には、v1.0.10以降にこのPCの課題ダッシュボードで受け取った回答数が、アカウント別に表示されます。Codexは取得できた利用枠の使用率とリセット時刻も表示します。Claude全体の使用量はカード内のリンクから公式ページで確認できます。</p></details>
+<p>「設定」→「AIアシスト」→「AIの使用量」には、v1.0.10以降にこのPCの課題ダッシュボードで受け取った回答数が、アカウント別に表示されます。Codexは取得できた利用枠の使用率とリセット時刻も表示します。Claude全体の使用量はカード内のリンクから公式ページで確認できます。</p></details>
 <details id="mac-privacy"><summary>Macのフルディスクアクセスはどこで確認できますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary>
-<p>「設定」→「詳細設定」→「PCの権限」で、「フルディスクアクセス」の「開く」を押します。macOS 27.3では「プライバシーとセキュリティ」の一覧が開くため、そこでもう一度「フルディスクアクセス」を選びます。対象のアプリはMac側で選択してください。「アプリの場所を表示」でFinderからアプリを探すこともできます。</p>
+<p>PC版 v1.0.11 の「設定」→「権限とプライバシー」→「PCの権限」で、「フルディスクアクセス」の「開く」を押します。macOS 27.3では「プライバシーとセキュリティ」の一覧が開くため、そこでもう一度「フルディスクアクセス」を選びます。対象のアプリはMac側で選択してください。「アプリの場所を表示」でFinderからアプリを探すこともできます。</p>
 <p>「ファイルとフォルダ」と「システムとアプリの保護の上書き」も開けます。画面操作の場合は「Codex Computer Use」を確認してください。設定画面を開くだけで権限は変わりません。必要な範囲だけ許可してください。</p></details>
 <details id="screen-access"><summary>Codexの画面操作はどこで許可できますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>PC版 v1.0.8 以降で、AIアシスタントのモデルをCodexに切り替え、入力欄の「画面操作」を開きます。Computer Useに対応したCodex CLIとOS側の許可が必要です。</p><p><strong>アプリごとに確認（初期設定）</strong>では、表示されたアプリ名を確認して許可か拒否を選びます。<strong>オフ</strong>では申請を拒否します。</p><p><strong>フルアクセス</strong>を選び、最初の通常の申請で「今回だけフルアクセス」を押すと、同じ依頼中はほかのアプリの通常の申請も自動で許可します。機密情報がある画面は先に閉じてください。依頼の終了か「停止」で許可は解除されます。実行済みの操作は元に戻りません。</p>
 <p><strong>v1.0.9 以降</strong>では、画面操作の申請時にミニ画面が開きます。上部をドラッグして移動できます。「プレビュー」は、Codexが画面の画像を取得したときに表示され、押すと直近の画像を確認できます。</p>
@@ -197,7 +210,7 @@ if ('scrollRestoration' in history) {
       <p>本人確認、画面表示、同期、障害対応や不正利用防止のため、Googleアカウントの名前・メールアドレス、識別コード、利用日時、設定、時間割、学習記録、メモ、暗記カード、検索履歴などを扱います。機能によって端末とサーバーに保存します。課題ごとの「やること」はこの端末のブラウザに保存します。</p>
       <p>Classroomの科目名、課題名、期限、点数、提出状況、リンクなどの一覧は、表示を速くするため端末に保存し、サーバー側でも利用者別に最大6時間キャッシュします。課題本文は詳細を開いたときに取得します。共用端末では利用後にログアウトし、必要に応じてブラウザのサイトデータも消してください。</p>
       <h2>5　AIアシスタント</h2>
-      <p>回答を作るため、質問と直近の会話、選択した課題の本文、資料のテキスト、リンク、PDFや画像などを選択中のAIに送ります。Google Gemini 4 Hydrogenには質問に追加した画像も送信します。PC版でClaude Code（Anthropic）やCodex（OpenAI）を選ぶと、パソコンにインストールした各ツールを通じて処理されます。各ツールのアカウント設定と利用条件をご確認ください。PC版では設定に応じて、課題を開いて読み込んだ資料やAIの制作物が端末に保存されます。送信対象から外しても保存済みのファイルは端末に残ります。個人情報、秘密、送信の許可がない教材や写真は入力しないでください。<a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener noreferrer">Googleのプライバシーポリシー</a></p>
+      <p>回答を作るため、質問と直近の会話、選択した課題の本文、資料のテキスト、リンク、PDFや画像などを選択中のAIに送ります。Google Gemini 4 Hydrogenには質問に追加した画像も送信します。PC版でClaude Code（Anthropic）やCodex（OpenAI）を選ぶと、パソコンにインストールした各ツールを通じて処理されます。各ツールのアカウント設定と利用条件をご確認ください。PC版 v1.0.11 では、送信する課題資料のコピーをPCに残す設定は初期状態でオフです。AIの制作物の保存は別の設定です。以前の版では、読み込んだだけで課題資料が端末に保存される場合があります。送信対象から外しても保存済みのファイルは端末に残ります。個人情報、秘密、送信の許可がない教材や写真は入力しないでください。<a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener noreferrer">Googleのプライバシーポリシー</a></p>
       <p>PC版では各CLIからログイン状態と利用情報を確認し、アカウントのメールアドレスを一部伏せて表示します。ログイン・ログアウトは同じCLIを使うほかのアプリにも反映されます。アカウント別の回答数は、メールアドレスとツール名から作成したハッシュ値に紐づけてこのPCに保存します。課題ダッシュボードは各CLIのパスワードや認証トークンを保存しません。</p>
       <p>PC版でCodexの画面操作を許可すると、対象アプリに表示された情報がCodexに送られ、クリックや入力が行われる場合があります。フルアクセスを選ぶと、今回の依頼でほかのアプリにも操作範囲が広がります。OSの権限やファイルへのアクセス範囲は変更しません。</p>
       <p>本人のチャット履歴に会話文や添付画像の枚数を保存します。管理者向けには、利用状況の確認や不正対策のため、識別コード、日時、モード、設定に応じて質問の冒頭最大60文字を記録します。不適切と判定された場合は設定にかかわらず最大300文字を記録します。短い質問は全文が含まれることがあります。</p>
