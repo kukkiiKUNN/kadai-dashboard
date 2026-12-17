@@ -56,29 +56,51 @@ function safeName(n, i) {
   return s || "file" + i
 }
 
+// いまフォルダにあるファイルの一覧（作ったファイルを見つける用）
+function snapshot(dir) {
+  const out = {}
+  const walk = (d, depth) => {
+    let items = []
+    try { items = fs.readdirSync(d, { withFileTypes: true }) } catch (e) { return }
+    for (const e of items) {
+      if (e.name.startsWith(".")) continue
+      const p = path.join(d, e.name)
+      if (e.isDirectory()) { if (depth < 4) walk(p, depth + 1) }
+      else { try { out[path.relative(dir, p).split(path.sep).join("/")] = fs.statSync(p).mtimeMs } catch (err) {} }
+    }
+  }
+  walk(dir, 1)
+  return out
+}
+
 // 聞く。req = { tool, prompt, files: [{ name, text } か { name, data(base64) }] }
-async function ask(req) {
+// workDir があれば、そこを作業フォルダにして、その中にだけファイルを作れるようにする
+async function ask(req, workDir) {
   const tool = String(req && req.tool)
   if (!TOOLS.includes(tool)) return { ok: false, msg: "使えないAIです" }
   const exe = await findOne(tool)
   if (!exe) return { ok: false, msg: (tool === "claude" ? "Claude Code" : "Codex") + " が見つからないよ。インストールしてログインしてね" }
   const prompt = String(req.prompt || "").slice(0, 200000)
 
-  // 一時フォルダに資料を置く（終わったら消す）
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kadai-ai-"))
+  // 資料を置く場所：作業フォルダがあれば「その中の 資料/」、なければ一時フォルダ（終わったら消す）
+  const dir = workDir || fs.mkdtempSync(path.join(os.tmpdir(), "kadai-ai-"))
+  const inDir = workDir ? path.join(workDir, "資料") : dir
+  fs.mkdirSync(inDir, { recursive: true })
   try {
     const files = Array.isArray(req.files) ? req.files.slice(0, 12) : []
     files.forEach((f, i) => {
-      const p = path.join(dir, safeName(f.name, i))
+      const p = path.join(inDir, safeName(f.name, i))
       if (typeof f.text === "string") fs.writeFileSync(p, f.text.slice(0, 200000), "utf8")
       else if (typeof f.data === "string" && f.data.length < 12000000) fs.writeFileSync(p, Buffer.from(f.data, "base64"))
     })
 
     const outFile = path.join(os.tmpdir(), "kadai-ai-answer-" + Date.now() + ".txt")
     // 質問は引数ではなく入力（stdin）で渡す（文字がこわれない・Windowsでも安全）
+    // 作業フォルダがあるときだけ、ファイルを作る・直すのを許す（場所はそのフォルダの中だけ）
     const args = tool === "claude"
-      ? ["-p", "--output-format", "text", "--allowedTools", "Read,Glob,Grep"]
-      : ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--color", "never", "-o", outFile, "-"]
+      ? ["-p", "--output-format", "text", "--allowedTools", workDir ? "Read,Glob,Grep,Write,Edit" : "Read,Glob,Grep"]
+      : ["exec", "--skip-git-repo-check", "--sandbox", workDir ? "workspace-write" : "read-only", "--color", "never", "-o", outFile, "-"]
+    const before = workDir ? snapshot(workDir) : null
 
     const res = await run(exe, args, dir, prompt)
     let text = res.out
@@ -93,9 +115,15 @@ async function ask(req) {
       if (/login|log in|auth|ログイン/i.test(err)) return { ok: false, msg: "ログインが切れてるみたい。ターミナルで " + tool + " を開いてログインしてね" }
       return { ok: false, msg: "答えをもらえなかったよ" + (err.trim() ? "：" + err.trim().split("\n").pop().slice(0, 200) : "") }
     }
-    return { ok: true, text: text.slice(0, 60000) }
+    // 新しく作った・書きかえたファイル（資料フォルダは除く）
+    let made = []
+    if (workDir) {
+      const after = snapshot(workDir)
+      made = Object.keys(after).filter((k) => !k.startsWith("資料/") && after[k] !== before[k]).slice(0, 50)
+    }
+    return { ok: true, text: text.slice(0, 60000), made }
   } finally {
-    fs.rm(dir, { recursive: true, force: true }, () => {})
+    if (!workDir) fs.rm(dir, { recursive: true, force: true }, () => {})
   }
 }
 

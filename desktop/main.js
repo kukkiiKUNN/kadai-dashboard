@@ -631,7 +631,53 @@ ipcMain.on("open-auth", (e, url) => { if (fromApp(e)) openAuth(String(url || "")
 ipcMain.handle("cli-list", async (e) => (fromApp(e) ? cli.list() : []))
 ipcMain.handle("cli-ask", async (e, req) => {
   if (!fromApp(e)) return { ok: false, msg: "許可されていない呼び出しです" }
-  try { return await cli.ask(req) } catch (err) { return { ok: false, msg: "うまく動かなかったよ：" + err.message } }
+  try {
+    // work があれば「AIの制作物/<work>」を作業フォルダにして、そこにだけファイルを作らせる
+    let workDir = null
+    if (req && req.work) {
+      workDir = folder.where("AIの制作物", req.work)
+      fs.mkdirSync(workDir, { recursive: true })
+    }
+    return await cli.ask(req, workDir)
+  } catch (err) { return { ok: false, msg: "うまく動かなかったよ：" + err.message } }
+})
+
+// アプリ専用フォルダ（書類/課題ダッシュボード）
+const folder = require("./folder").make({
+  docs: app.getPath("documents"),
+  settingsFile: path.join(app.getPath("userData"), "folder.json"),
+  trash: (p) => shell.trashItem(p)
+})
+// 呼び出しを1つの形にまとめる（失敗したら { ok:false, msg }）
+function folderCall(name, fn) {
+  ipcMain.handle(name, async (e, req) => {
+    if (!fromApp(e)) return { ok: false, msg: "許可されていない呼び出しです" }
+    try { return { ok: true, v: await fn(req || {}) } } catch (err) { return { ok: false, msg: err.message } }
+  })
+}
+folderCall("folder-info", () => folder.info())
+folderCall("folder-save", (req) => folder.save(req))
+folderCall("folder-load", (req) => folder.load(req))
+folderCall("folder-list", (req) => folder.list(req))
+folderCall("folder-remove", (req) => folder.remove(req))
+// Finder / エクスプローラーで見せる
+folderCall("folder-show", async (req) => {
+  const full = req.part ? folder.where(req.part, req.name || "") : folder.ensure()
+  if (fs.existsSync(full) && fs.statSync(full).isFile()) shell.showItemInFolder(full)
+  else await shell.openPath(full)
+  return true
+})
+// ファイルをそのパソコンのアプリで開く
+folderCall("folder-open", async (req) => {
+  const err = await shell.openPath(folder.where(req.part, req.name))
+  if (err) throw new Error(err)
+  return true
+})
+// 場所を変える（今のファイルはそのまま残る）
+folderCall("folder-move", async () => {
+  const r = await dialog.showOpenDialog(win, { title: "課題ダッシュボードのフォルダを置く場所", properties: ["openDirectory", "createDirectory"] })
+  if (r.canceled || !r.filePaths[0]) return null
+  return folder.setRoot(path.join(r.filePaths[0], "課題ダッシュボード"))
 })
 
 ipcMain.on("open-campus", (e) => {
