@@ -131,6 +131,10 @@ if ('scrollRestoration' in history) {
 <section id="news" class="wrap section split">
 <div><div class="micro">RELEASE NOTES</div><h2>更新情報</h2></div>
 <div class="lines">
+<article class="reveal" id="codex-operation"><div><time datetime="2026-12-17">2026.12.17</time><span>デスクトップ版 v1.0.9</span></div><h3>Codexの操作をミニ画面で確認</h3>
+<p>別のアプリを開いていても、操作先と進み具合を確認でき、ミニ画面の「停止」で中断できます。アプリの操作を許可したのにクリックが拒否される不具合も修正しました。</p>
+<a href="assets/screens/codex-operation.png" aria-label="Mac版の画面操作の表示例を拡大"><img loading="lazy" src="assets/screens/codex-operation.png" alt="計算機の左上に操作中のバッジ、数字の7に専用カーソル、右側に停止ボタン付きのミニ画面" width="1344" height="896" style="display:block;width:100%;max-width:672px;height:auto;margin:20px 0;border-radius:16px"></a>
+<p><a href="#screen-access">画面操作の許可と表示について</a> ／ <a href="#download">最新版をダウンロード</a></p></article>
 <article class="reveal"><div><time datetime="2026-12-17">2026.12.17</time><span>デスクトップ版 v1.0.8</span></div><h3>Codexが操作できるアプリを確認</h3><p>AIアシスタントでCodexを選ぶと、入力欄の「画面操作」から、オフ・アプリごとに確認・フルアクセスを選べます。処理中は「停止」で中断できます。<a href="#screen-access">画面操作の許可について</a> ／ <a href="#download">最新版をダウンロード</a></p></article>
 <article class="reveal"><div><time datetime="2026-12-17">2026.12.17</time><span>デスクトップ版 v1.0.7</span></div><h3>AIの日本語表示と添付ファイルを修正</h3><p>Claude Code・Codexの回答が文字化けする問題を直しました。同名の資料も別々に保存し、添付が大きすぎるときは送信前にお知らせします。<a href="#download">最新版をダウンロード</a> ／ <a href="https://github.com/kukkiiKUNN/kadai-dashboard/releases/latest">最新の配布情報</a></p></article>
 <article class="reveal"><div><time datetime="2026-12-17">2026.12.17</time><span>Web版 v1.6.2</span></div><h3>AIに送る資料を一つずつ確認</h3><p>「AIに聞く」で先生の資料や自分の提出物を確認し、不要な添付は個別に外せます。課題の再取得、集中タイマー、PDF圧縮も改善しました。<a href="#faq">AIに送る情報について</a></p></article>
@@ -148,7 +152,9 @@ if ('scrollRestoration' in history) {
 <details><summary>ベータ版でログインや音楽再生ができないときは？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>ベータ版ではGoogleログインやアプリ内でのSpotify再生ができない場合があります。ログインできないときはWebアプリを、音楽を聴くときは内蔵音楽かSpotifyの公式アプリをお試しください。</p></details>
 <details><summary>チェックを入れると提出されますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>チェックは自分の作業を記録するためのものです。提出や提出状況の確認は、課題の詳細にある「Classroomで開く」から行ってください。</p></details>
 <details><summary>スマホでも使えますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>パソコン、タブレット、スマホのブラウザに合わせて画面が変わります。課題のチェックリストは利用中の端末に保存されます。</p></details>
-<details id="screen-access"><summary>Codexの画面操作はどこで許可できますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>PC版 v1.0.8 以降で、AIアシスタントのモデルをCodexに切り替え、入力欄の「画面操作」を開きます。Computer Useに対応したCodex CLIとOS側の許可が必要です。</p><p><strong>アプリごとに確認（初期設定）</strong>では、表示されたアプリ名を確認して許可か拒否を選びます。<strong>オフ</strong>では申請を拒否します。</p><p><strong>フルアクセス</strong>を選び、最初の通常の申請で「今回だけフルアクセス」を押すと、同じ依頼中はほかのアプリの通常の申請も自動で許可します。機密情報がある画面は先に閉じてください。依頼の終了か「停止」で許可は解除されます。実行済みの操作は元に戻りません。</p></details>
+<details id="screen-access"><summary>Codexの画面操作はどこで許可できますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>PC版 v1.0.8 以降で、AIアシスタントのモデルをCodexに切り替え、入力欄の「画面操作」を開きます。Computer Useに対応したCodex CLIとOS側の許可が必要です。</p><p><strong>アプリごとに確認（初期設定）</strong>では、表示されたアプリ名を確認して許可か拒否を選びます。<strong>オフ</strong>では申請を拒否します。</p><p><strong>フルアクセス</strong>を選び、最初の通常の申請で「今回だけフルアクセス」を押すと、同じ依頼中はほかのアプリの通常の申請も自動で許可します。機密情報がある画面は先に閉じてください。依頼の終了か「停止」で許可は解除されます。実行済みの操作は元に戻りません。</p>
+<p><strong>v1.0.9 以降</strong>では、画面操作の申請時にミニ画面が開きます。上部をドラッグして移動できます。「プレビュー」は、Codexが画面の画像を取得したときに表示され、押すと直近の画像を確認できます。</p>
+<p>Mac版では、対象のウィンドウを特定できると左上の信号ボタンの横に「操作中」と表示します。クリックなどの位置が分かるときは専用カーソルも表示します。キーボード操作や複数のウィンドウを区別できない場合など、位置が分からないときはカーソルが出ません。</p></details>
 <details><summary>AI に送った内容はどうなりますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>質問や直近の会話、選択した課題の本文や添付資料は、入力欄に表示されているAIで処理されます。通常は Google Gemini、PC版では Claude Code や Codex も選べます。添付には先生の資料や自分の提出物が含まれることがあります。送信前に確認し、不要な資料は × で外してください。質問の一部が管理者向けに記録されることがあります。個人情報や、送信が認められていない教材を入力しないでください。</p><button class="termsLink">利用規約とプライバシーを読む <svg class="ico" aria-hidden="true"><use href="#right"/></svg></button></details>
 </div></section>
 
