@@ -15,6 +15,13 @@ on:
       version:
         description: "出すバージョン（例 1.0.1）"
         required: true
+      mac_runner:
+        description: "Macのビルド環境（配布はどちらも両CPU向け）"
+        type: choice
+        options:
+          - macos-26-intel
+          - macos-latest
+        default: macos-26-intel
 
 permissions:
   contents: write
@@ -55,7 +62,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: ${{ inputs.mac_runner || 'macos-26-intel' }}
             cmd: npm run dist:mac
           - os: windows-latest
             cmd: npm run dist:win
@@ -110,7 +117,14 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          app=$(ls -d dist/mac-arm64/*.app | head -n 1)
+          # Both builds must exist. Launch the one that matches the runner.
+          arm=dist/mac-arm64/KadaiDashboard.app
+          intel=dist/mac/KadaiDashboard.app
+          if [ ! -d "$intel" ]; then intel=dist/mac-x64/KadaiDashboard.app; fi
+          lipo -verify_arch arm64 "$arm/Contents/MacOS/KadaiDashboard"
+          lipo -verify_arch x86_64 "$intel/Contents/MacOS/KadaiDashboard"
+          app="$intel"
+          if [ "$(uname -m)" = arm64 ]; then app="$arm"; fi
           exe="$app/Contents/MacOS/$(defaults read "$PWD/$app/Contents/Info.plist" CFBundleExecutable)"
           "$exe" &
           pid=$!
