@@ -646,6 +646,7 @@ function accessFor(e, controller, mode) {
   const active = () => !signal.aborted && currentCodex === controller && win && !win.isDestroyed() && fromApp(e)
   return {
     mode, signal,
+    activity: mode === "off" ? undefined : require("./operation").createOperation(controller),
     status(state, name) {
       if (active()) toView("codex-access", { state, name })
     },

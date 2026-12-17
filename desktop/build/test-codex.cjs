@@ -150,3 +150,20 @@ test("expired or foreign turns rejected, no accept after stop", async () => {
   assert(proc.killed)
   assert(!sent.find((m) => m.id === 21))
 })
+test("click after viewing the same app needs a valid active grant", async () => {
+  const ask = setup("ask")
+  assert(await ask.ask(request()))
+  const click = request()
+  click._meta.tool_name = "click"
+  assert(await ask.ask(click))
+  assert.equal(ask.calls.length, 1)
+  click._meta.riskLevel = "high"
+  assert(await ask.ask(click))
+  assert.equal(ask.calls.length, 2)
+  const deny = setup("ask", "deny")
+  assert(!(await deny.ask(click)))
+  assert(!(await deny.ask(request())))
+  assert.equal(deny.calls.length, 1)
+  ask.ctrl.abort()
+  assert(!(await ask.ask(click)))
+})

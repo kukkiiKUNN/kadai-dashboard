@@ -19,6 +19,14 @@ exports.default = async function (context) {
     if (!fs.existsSync(file) || !fs.statSync(file).size) throw new Error("マップの同梱ファイルが不足しています " + name)
   }
 
+  if (platform === "darwin") {
+    const binary = path.join(resources,"kadai-window-frame")
+    execFileSync("xcrun",["clang","-fobjc-arc","-O2","-mmacosx-version-min=12.0",
+      "-arch","arm64","-arch","x86_64","-framework","AppKit","-framework","CoreGraphics",
+      path.join(__dirname,"window-frame.m"),"-o",binary],{stdio:"inherit"})
+    execFileSync("codesign",["--force","--sign","-",binary],{stdio:"inherit"})
+  }
+
   if (process.env.EVS_ACCOUNT_NAME && platform !== "linux") {
     console.log("VMP署名をします: " + outDir)
     execFileSync("python", ["-m", "castlabs_evs.vmp", "sign-pkg", outDir], { stdio: "inherit" })
