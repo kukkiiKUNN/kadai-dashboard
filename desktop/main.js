@@ -101,8 +101,9 @@ function pageHtml() {
   const style = "<style>::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}" +
     "::-webkit-scrollbar-thumb{background:#ffffff26;border-radius:10px;border:2px solid transparent;background-clip:content-box}" +
     "::-webkit-scrollbar-thumb:hover{background-color:#ffffff40}::-webkit-scrollbar-corner{background:transparent}</style>"
-  const shim = style + "<script>" + fs.readFileSync(path.join(__dirname, "shim.js"), "utf8") + "</script>"
-  const html = boot && boot.html ? boot.html : "<!DOCTYPE html><html><head></head><body></body></html>"
+  const shim = style + "<script>" + ["shim.js", "pc-page.js"].map(name => fs.readFileSync(path.join(__dirname, name), "utf8")).join("\n;\n") + "</script>"
+  const page = boot && boot.html ? boot.html : "<!DOCTYPE html><html><head></head><body></body></html>"
+  const html = require("./compat").adapt(page, fs.readFileSync(path.join(__dirname, "live-panels.js"), "utf8"))
   const head = html.match(/<head[^>]*>/i)
   if (!head) return shim + html
   const at = head.index + head[0].length
@@ -636,7 +637,44 @@ function fromApp(e) {
     e.sender === view?.webContents && e.senderFrame.url.startsWith("kadai://app/")
 }
 ipcMain.on("open-auth", (e, url) => { if (fromApp(e)) openAuth(String(url || "")) })
-ipcMain.handle("cli-list", async (e) => (fromApp(e) ? cli.list() : []))
+const accounts = require("./accounts").createAccounts({
+  findOne: cli.findOne, getPath: cli.getPath,
+  read: () => readData("ai-counts.json"),
+  write: value => writeData("ai-counts.json", value),
+  async confirm(name, action) {
+    if (!win || win.isDestroyed()) return false
+    const login = action === "login"
+    const verb = login ? "ログイン" : "ログアウト"
+    const result = await dialog.showMessageBox(win, {
+      type: login ? "question" : "warning", title: "課題ダッシュボード",
+      message: name + (login ? " にログインしますか？" : " からログアウトしますか？"),
+      detail: (login ? "公式のログイン画面がブラウザで開きます。" : "このPCで同じCLIを使っているほかのアプリにも影響します。") +
+        " 課題ダッシュボードのGoogleアカウントは変わりません。",
+      buttons: ["キャンセル", verb], cancelId: 0, defaultId: 0, noLink: true
+    })
+    return result.response === 1
+  }
+})
+ipcMain.handle("cli-status", (e, tool) => fromApp(e) ? accounts.status(tool) : null)
+ipcMain.handle("cli-account", (e, tool, action) => fromApp(e) ? accounts.change(tool, action) : {ok:false})
+ipcMain.handle("cli-list", async e => {
+  if (!fromApp(e)) return []
+  const tools = ["codex", "claude"]
+  const list = await Promise.all(tools.map(t => accounts.status(t)))
+  return tools.filter((_,i) => list[i].state === "ready")
+})
+ipcMain.handle("pc-privacy", async (e, key) => {
+  if (!fromApp(e) || !IS_MAC || typeof key !== "string") return false
+  const sections = { files: "Privacy_FilesAndFolders", disk: "Privacy_AllFiles", control: "Privacy_Accessibility" }
+  if (!Object.hasOwn(sections, key)) return false
+  try {
+    await shell.openExternal("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?" + sections[key])
+    return true
+  } catch { return false }
+})
+ipcMain.handle("pc-locate", e => {
+  if (fromApp(e) && IS_MAC) shell.showItemInFolder(path.resolve(process.execPath, "../../.."))
+})
 let currentCodex = null
 function stopCodex() { currentCodex?.abort() }
 ipcMain.on("codex-stop", e => { if (fromApp(e)) stopCodex() })
@@ -679,14 +717,17 @@ ipcMain.handle("cli-ask", async (e, req, screenMode) => {
     currentCodex = controller = new AbortController()
   }
   try {
-    // work があれば「AIの制作物/<work>」を作業フォルダにして、そこにだけファイルを作らせる
-    let workDir = null
-    if (req && req.work) {
-      workDir = folder.where("AIの制作物", req.work)
-      fs.mkdirSync(workDir, { recursive: true })
-    }
-    const mode = ["ask", "full"].includes(screenMode) ? screenMode : "off"
-    return await cli.ask(req, workDir, controller && accessFor(e, controller, mode))
+    // Check the actual CLI again before creating any files or starting inference.
+    return await accounts.withAccount(req?.tool, exe => {
+      if (!fromApp(e) || controller?.signal.aborted) return {ok:false, msg:"依頼を中止しました。"}
+      let workDir = null
+      if (req.work) {
+        workDir = folder.where("AIの制作物", req.work)
+        fs.mkdirSync(workDir, { recursive: true })
+      }
+      const mode = ["ask", "full"].includes(screenMode) ? screenMode : "off"
+      return cli.ask(req, workDir, controller && accessFor(e, controller, mode), exe)
+    })
   } catch (err) { return { ok: false, msg: "うまく動かなかったよ：" + err.message } }
   finally {
     if (controller && controller === currentCodex) {
@@ -710,6 +751,7 @@ function folderCall(name, fn) {
     try { return { ok: true, v: await fn(req || {}) } } catch (err) { return { ok: false, msg: err.message } }
   })
 }
+folderCall("folder-location", () => folder.root())
 folderCall("folder-info", () => folder.info())
 folderCall("folder-save", (req) => folder.save(req))
 folderCall("folder-load", (req) => folder.load(req))

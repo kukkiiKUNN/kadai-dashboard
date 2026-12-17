@@ -10,11 +10,12 @@ const TOOLS = ["claude", "codex"]
 const TIME_LIMIT = 5 * 60 * 1000 // 5分で打ち切り
 
 // Mac のアプリは、ターミナルと同じ PATH をもらえないので、ログインシェルから聞いておく
-let shellPath = null
+let shellPath = null, readingPath = null
 function getPath() {
   if (shellPath !== null) return Promise.resolve(shellPath)
   if (IS_WIN) { shellPath = process.env.PATH || ""; return Promise.resolve(shellPath) }
-  return new Promise((done) => {
+  if (readingPath) return readingPath
+  return readingPath = new Promise((done) => {
     const sh = process.env.SHELL || "/bin/zsh"
     execFile(sh, ["-lic", "echo __P__$PATH"], { timeout: 6000 }, (err, out) => {
       const m = String(out || "").match(/__P__(.*)/)
@@ -35,6 +36,7 @@ async function findOne(name) {
   }
   const names = IS_WIN ? [name + ".cmd", name + ".exe", name + ".ps1"] : [name]
   for (const d of dirs) {
+    if (!path.isAbsolute(d)) continue
     for (const n of names) {
       if (n.endsWith(".ps1")) continue
       const p = path.join(d, n)
@@ -42,12 +44,6 @@ async function findOne(name) {
     }
   }
   return null
-}
-
-async function list() {
-  const found = []
-  for (const t of TOOLS) if (await findOne(t)) found.push(t)
-  return found
 }
 
 // 名前に使えない文字をよける
@@ -77,10 +73,10 @@ function snapshot(dir) {
 
 // 聞く。req = { tool, prompt, files: [{ name, text } か { name, data(base64) }] }
 // workDir があれば、そこを作業フォルダにして、その中にだけファイルを作れるようにする
-async function ask(req, workDir, access) {
+async function ask(req, workDir, access, verifiedExe) {
   const tool = String(req && req.tool)
   if (!TOOLS.includes(tool)) return { ok: false, msg: "使えないAIです" }
-  const exe = await findOne(tool)
+  const exe = verifiedExe || await findOne(tool)
   if (!exe) return { ok: false, msg: (tool === "claude" ? "Claude Code" : "Codex") + " が見つからないよ。インストールしてログインしてね" }
   let prompt = String(req.prompt || "")
   if (prompt.length > 200000) return { ok: false, msg: "会話が長すぎます。新しいチャットで質問してください。" }
@@ -133,7 +129,7 @@ async function ask(req, workDir, access) {
     if (res.timeout) return { ok: false, msg: "時間がかかりすぎたので止めたよ（5分）" }
     if (!text || res.code !== 0) {
       const err = String(res.err || "") + "\n" + (res.code !== 0 ? text : "")
-      if (/login|log in|auth|ログイン/i.test(err)) return { ok: false, msg: "ログインが切れてるみたい。ターミナルで " + tool + " を開いてログインしてね" }
+      if (/login|log in|auth|ログイン/i.test(err)) return { ok: false, msg: "設定の「AIアカウント」からログインし直してください。" }
       return { ok: false, msg: "答えをもらえなかったよ" + (err.trim() ? "：" + err.trim().split("\n").pop().slice(0, 200) : "") }
     }
     // 新しく作った・書きかえたファイル（資料フォルダは除く）
@@ -163,4 +159,4 @@ function run(exe, args, cwd, input) {
   })
 }
 
-module.exports = { list, ask }
+module.exports = { findOne, getPath, ask }

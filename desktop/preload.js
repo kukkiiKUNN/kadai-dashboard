@@ -11,7 +11,12 @@ if (location.protocol === "kadai:" && location.host === "app") {
     openAuth: (url) => ipcRenderer.send("open-auth", url),
     onAuthDone: (fn) => ipcRenderer.on("auth-done", () => fn()),
     // アプリ専用フォルダ（書類/課題ダッシュボード）
+    macPrivacy: process.platform === "darwin" ? {
+      open: key => ipcRenderer.invoke("pc-privacy",key),
+      locate: () => ipcRenderer.invoke("pc-locate")
+    } : null,
     folder: {
+      location: () => ipcRenderer.invoke("folder-location"),
       info: () => ipcRenderer.invoke("folder-info"),
       save: (req) => ipcRenderer.invoke("folder-save", req),
       load: (req) => ipcRenderer.invoke("folder-load", req),
@@ -23,6 +28,8 @@ if (location.protocol === "kadai:" && location.host === "app") {
     },
     // このパソコンの Claude Code / Codex
     cli: {
+      status: tool => ipcRenderer.invoke("cli-status",tool),
+      account: (tool, action) => ipcRenderer.invoke("cli-account",tool,action),
       list: () => ipcRenderer.invoke("cli-list"),
       ask: screenControls(),
     },

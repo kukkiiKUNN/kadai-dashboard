@@ -58,17 +58,25 @@ function make({ docs, settingsFile, trash }) {
   }
 
   // ---------- できること ----------
-  function info() {
-    const r = ensure()
-    const size = (dir) => {
+  // Do not block the Electron main thread on a large or cloud-backed folder.
+  async function info() {
+    const r = root()
+    async function size(dir) {
       let n = 0
-      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-        const p = path.join(dir, e.name)
-        try { n += e.isDirectory() ? size(p) : fs.statSync(p).size } catch (err) {}
+      for (const e of await fs.promises.readdir(dir, {withFileTypes:true})) {
+        const p = path.join(dir,e.name)
+        if (e.isSymbolicLink()) continue
+        try { n += e.isDirectory() ? await size(p) : (await fs.promises.stat(p)).size }
+        catch (err) { if (err.code !== "ENOENT") throw err }
       }
       return n
     }
-    return { root: r, parts: PARTS.map((p) => ({ name: p, bytes: size(path.join(r, p)) })) }
+    const parts = await Promise.all(PARTS.map(async name => {
+      const dir = path.join(r,name)
+      await fs.promises.mkdir(dir,{recursive:true})
+      return {name,bytes:await size(dir)}
+    }))
+    return {root:r,parts}
   }
 
   // 書く。req = { part, name, text } か { part, name, data(base64) }。keep=true なら同じ名前は上書きしないでずらす
@@ -98,22 +106,22 @@ function make({ docs, settingsFile, trash }) {
   }
 
   // 一覧（中のフォルダも、深さ3まで）
-  function list(req) {
+  async function list(req) {
     req = req || {}
     const base = where(req.part, req.dir || "")
     const out = []
-    const walk = (dir, depth) => {
-      let items = []
-      try { items = fs.readdirSync(dir, { withFileTypes: true }) } catch (e) { return }
+    const walk = async (dir, depth) => {
+      const items = await fs.promises.readdir(dir, { withFileTypes: true })
       for (const e of items) {
-        if (e.name.startsWith(".")) continue
+        if (out.length >= 2000) break
+        if (e.name.startsWith(".") || e.isSymbolicLink()) continue
         const p = path.join(dir, e.name)
         const rel = path.relative(base, p).split(path.sep).join("/")
-        if (e.isDirectory()) { out.push({ name: rel, dir: true }); if (depth < 3) walk(p, depth + 1) }
-        else { try { const st = fs.statSync(p); out.push({ name: rel, bytes: st.size, time: st.mtimeMs }) } catch (err) {} }
+        if (e.isDirectory()) { out.push({ name: rel, dir: true }); if (depth < 3) await walk(p, depth + 1) }
+        else { try { const st = await fs.promises.stat(p); out.push({ name: rel, bytes: st.size, time: st.mtimeMs }) } catch (err) {} }
       }
     }
-    walk(base, 1)
+    await walk(base, 1)
     return out.slice(0, 2000)
   }
 
