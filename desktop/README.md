@@ -78,6 +78,8 @@ Secrets がなくてもビルドはできますが、そのときは Spotify が
 | `server.js` | Apps Script とのやりとり |
 | `updater.js` | GitHub の Release からのアップデート |
 | `shim.js` | `google.script.run` のかわり |
+| `cli.js` | このパソコンの Claude Code / Codex を呼ぶ（作業フォルダの中だけ書ける） |
+| `folder.js` | アプリ専用フォルダ（書類/課題ダッシュボード）。画面からはこの中だけ読み書きできる |
 | `preload.js` | 画面とアプリ本体をつなぐ |
 | `pages/` | 上のバー、ログイン案内、読みこみ中、オフラインの画面 |
 | `build/` | アイコンと、ビルドのあとの署名 |
