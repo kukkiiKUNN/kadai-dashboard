@@ -93,13 +93,15 @@ async function ask(req, workDir, access, verifiedExe) {
 
   // 質問ごとに資料を分け、以前の同名ファイルにも今回の資料にも上書きしない。
   const dir = workDir || fs.mkdtempSync(path.join(os.tmpdir(), "kadai-ai-"))
+  let inDir = dir, created
+  const inputs = []
   try {
-    let inDir = dir
     if (workDir && files.length) {
       const parent = path.join(dir, "資料")
       fs.mkdirSync(parent, { recursive: true })
       if (fs.lstatSync(parent).isSymbolicLink()) return { ok: false, msg: "資料の保存先を確認してください。" }
       inDir = fs.mkdtempSync(path.join(parent, "質問-"))
+      created = fs.lstatSync(inDir)
     }
     const names = files.map((f, i) => {
       const { name, ext } = path.parse(safeName(f.name, i))
@@ -108,6 +110,7 @@ async function ask(req, workDir, access, verifiedExe) {
         const leaf = name + (j === 1 ? "" : " (" + j + ")") + ext
         try {
           fs.writeFileSync(path.join(inDir, leaf), bytes, { flag: "wx", mode: 0o600 })
+          if (created) inputs.push(leaf)
           return leaf
         } catch (e) { if (e.code !== "EEXIST") throw e }
       }
@@ -140,7 +143,16 @@ async function ask(req, workDir, access, verifiedExe) {
     }
     return { ok: true, text: text.slice(0, 60000), made }
   } finally {
-    if (!workDir) fs.rm(dir, { recursive: true, force: true }, () => {})
+    if (!workDir) await fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 3 })
+    // 制作物を残す場合も、今回渡した入力だけは一時ファイルとして片付ける。
+    if (created && fs.existsSync(inDir)) {
+      const current = fs.lstatSync(inDir)
+      if (!current.isDirectory() || current.dev !== created.dev || current.ino !== created.ino ||
+          fs.lstatSync(path.dirname(inDir)).isSymbolicLink()) throw new Error("資料の一時保存先が変わったため、削除できませんでした。")
+      for (const name of inputs) await fs.promises.rm(path.join(inDir, name), { force: true })
+      try { await fs.promises.rmdir(inDir) }
+      catch (e) { if (!["ENOTEMPTY", "EEXIST", "ENOENT"].includes(e.code)) throw e }
+    }
   }
 }
 

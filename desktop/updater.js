@@ -6,8 +6,11 @@ const fs = require("fs")
 const path = require("path")
 const { spawn, execFileSync } = require("child_process")
 
+const { validateAsset, verifyForInstall, downloadAsset } = require("./update-transfer")
+let verified = null
+
 const REPO = "kukkiiKUNN/kadai-dashboard"
-const LATEST_URL = process.env.KADAI_RELEASES_URL || "https://api.github.com/repos/" + REPO + "/releases/latest"
+const LATEST_URL = (!app.isPackaged && process.env.KADAI_RELEASES_URL) || "https://api.github.com/repos/" + REPO + "/releases/latest"
 const RELEASES_PAGE = "https://github.com/" + REPO + "/releases/latest"
 
 // "1.2.0" が "1.1.9" より新しいか
@@ -28,11 +31,11 @@ function pickFile(files) {
   return files.find((f) => f.name.endsWith("-linux-" + process.arch + ".zip"))
 }
 
-// 新しいバージョンがあれば { ver, url, name, size, notes, page } を返す。なければ null
+// 新しいバージョンがあれば { ver, url, name, size, digest, notes, page } を返す。なければ null
 async function check() {
   let res
   try {
-    res = await net.fetch(LATEST_URL, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
+    res = await net.fetch(LATEST_URL, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(20000) })
   } catch (e) {
     throw new Error("GitHubにつながりません")
   }
@@ -40,52 +43,26 @@ async function check() {
   if (!res.ok) throw new Error("GitHubから情報をもらえませんでした (" + res.status + ")")
   const data = await res.json()
   const ver = String(data.tag_name || "").replace(/^v/, "")
-  const file = pickFile(data.assets || [])
+  const file = pickFile(Array.isArray(data.assets) ? data.assets : [])
   if (!ver || !file || !isNewer(ver, app.getVersion())) return null
+  validateAsset(file)
+  const source = "https://github.com/" + REPO + "/releases/"
+  if (!/^v?\d+\.\d+\.\d+$/.test(data.tag_name) ||
+      file.browser_download_url !== source + "download/" + data.tag_name + "/" + file.name) {
+    throw new Error("更新ファイルの配布先を確認できませんでした。")
+  }
   return {
-    ver: ver,
-    url: file.browser_download_url,
-    name: file.name,
-    size: file.size || 0,
-    notes: data.body || "",
-    page: data.html_url || RELEASES_PAGE
+    ver, url: file.browser_download_url, name: file.name, size: file.size,
+    digest: file.digest, notes: data.body || "", page: source + "tag/" + data.tag_name
   }
 }
 
-// ダウンロードしながら進み具合(0〜100)を知らせる
+// 100% は配布ファイル全体の検証が完了したときだけ通知する。
 async function download(info, onProgress) {
-  const folder = path.join(app.getPath("temp"), "kadai-dashboard-update")
-  fs.rmSync(folder, { recursive: true, force: true })
-  fs.mkdirSync(folder, { recursive: true })
-  const file = path.join(folder, info.name)
-
-  let res
-  try {
-    res = await net.fetch(info.url, { cache: "no-store" })
-  } catch (e) {
-    throw new Error("ダウンロードできませんでした（ネットを確認してね）")
-  }
-  if (!res.ok || !res.body) throw new Error("ダウンロードできませんでした (" + res.status + ")")
-
-  const total = Number(res.headers.get("content-length")) || info.size || 0
-  const out = fs.createWriteStream(file)
-  const reader = res.body.getReader()
-  let got = 0
-  let lastPct = -1
-  while (true) {
-    const part = await reader.read()
-    if (part.done) break
-    got += part.value.length
-    if (!out.write(Buffer.from(part.value))) await new Promise((ok) => out.once("drain", ok))
-    const pct = total ? Math.min(99, Math.floor((got * 100) / total)) : 0
-    if (pct !== lastPct) {
-      lastPct = pct
-      onProgress(pct)
-    }
-  }
-  await new Promise((ok, ng) => out.end((err) => (err ? ng(err) : ok())))
-  if (info.size && fs.statSync(file).size !== info.size) throw new Error("ダウンロードが途中で切れました")
-  onProgress(100)
+  verified = null
+  const copy = { ...info }
+  const file = await downloadAsset(copy, app.getPath("temp"), (url, options) => net.fetch(url, options), onProgress)
+  verified = { ...copy, file }
   return file
 }
 
@@ -110,46 +87,78 @@ function macProblem() {
   return ""
 }
 
+function startInstaller(exe, args) {
+  const child = spawn(exe, args, { detached: true, stdio: "ignore" })
+  // spawn() can return a ChildProcess with no PID and emit an error later.
+  child.on("error", () => {})
+  if (!child.pid) throw new Error("更新プログラムを開始できませんでした。")
+  child.unref()
+}
+
 function installMac(file) {
   const problem = macProblem()
   if (problem) throw new Error(problem)
   const target = macAppPath()
-  const folder = path.dirname(file)
-  const unzipped = path.join(folder, "new")
-  fs.rmSync(unzipped, { recursive: true, force: true })
-  fs.mkdirSync(unzipped)
-  execFileSync("/usr/bin/ditto", ["-x", "-k", file, unzipped])
-  const name = fs.readdirSync(unzipped).find((n) => n.endsWith(".app"))
-  if (!name) throw new Error("ダウンロードしたファイルの中にアプリがありませんでした")
-
-  // このアプリが終わるのを待ってから入れかえて、もう一度開くスクリプト
-  const script = path.join(folder, "swap.sh")
-  fs.writeFileSync(script, [
-    "#!/bin/sh",
-    "while kill -0 " + process.pid + " 2>/dev/null; do sleep 0.3; done",
-    'OLD="$1"',
-    'NEW="$2"',
-    'rm -rf "$OLD.new"',
-    '/usr/bin/ditto "$NEW" "$OLD.new" || { open "$OLD"; exit 1; }',
-    'rm -rf "$OLD" && mv "$OLD.new" "$OLD"',
-    '/usr/bin/xattr -cr "$OLD" 2>/dev/null',
-    'open "$OLD"',
-    ""
-  ].join("\n"))
-  spawn("/bin/sh", [script, target, path.join(unzipped, name)], { detached: true, stdio: "ignore" }).unref()
+  // 旧版と同じボリュームの専用フォルダに展開し、終了後のコピーを省く。
+  const stage = fs.mkdtempSync(path.join(path.dirname(target), ".kadai-update-"))
+  const unzipped = path.join(stage, "payload")
+  const bundle = path.join(unzipped, "KadaiDashboard.app")
+  try {
+    fs.mkdirSync(unzipped)
+    execFileSync("/usr/bin/ditto", ["-x", "-k", file, unzipped])
+    if (!fs.lstatSync(bundle, { throwIfNoEntry: false })?.isDirectory()) {
+      throw new Error("ダウンロードしたファイルの中にアプリがありませんでした")
+    }
+    execFileSync("/usr/bin/codesign", ["--verify", "--deep", bundle])
+    // 起動できるまでは旧版を残す。復元に失敗しても旧版は消さない。
+    const script = [
+      'OLD="$1"',
+      'STAGE="$2"',
+      'NEW="$STAGE/payload/KadaiDashboard.app"',
+      'BACKUP="$STAGE/previous.app"',
+      'while kill -0 "$3" 2>/dev/null; do /bin/sleep 0.3; done',
+      'if ! /bin/mv "$OLD" "$BACKUP"; then',
+      '  /usr/bin/open "$OLD"',
+      '  /bin/rm -rf "$STAGE"',
+      '  exit 1',
+      'fi',
+      'if /bin/mv "$NEW" "$OLD"; then',
+      '  if /usr/bin/open "$OLD"; then /bin/rm -rf "$STAGE"; exit 0; fi',
+      '  /bin/mv "$OLD" "$NEW" || exit 1',
+      'fi',
+      '/bin/mv "$BACKUP" "$OLD" || exit 1',
+      '/usr/bin/open "$OLD"',
+      '/bin/rm -rf "$STAGE"',
+      'exit 1'
+    ].join("\n")
+    startInstaller("/bin/sh", ["-c", script, "kadai-swap", target, stage, String(process.pid)])
+  } catch (err) {
+    fs.rmSync(stage, { recursive: true, force: true })
+    throw err
+  }
 }
 
 // ---------- Windows：インストーラーを裏で動かす ----------
 function installWin(file) {
   // /S = 画面を出さずにインストール、--force-run = 終わったらアプリを開く
-  spawn(file, ["/S", "--updated", "--force-run"], { detached: true, stdio: "ignore" }).unref()
+  startInstaller(file, ["/S", "--updated", "--force-run"])
 }
 
 // インストールを始める。このあとアプリはすぐ終わる
 function install(file) {
-  if (process.platform === "darwin") return installMac(file)
-  if (process.platform === "win32") return installWin(file)
-  throw new Error("このパソコンでは自動アップデートできません")
+  const candidate = verified
+  verified = null
+  try {
+    verifyForInstall(file, candidate)
+    if (process.platform === "darwin") return installMac(file)
+    if (process.platform === "win32") return installWin(file)
+    throw new Error("このパソコンでは自動アップデートできません")
+  } finally {
+    // Windows のインストーラーはまだ実行中。Mac は再利用用リンクだけ残す。
+    if (process.platform === "darwin" && candidate?.file === file) {
+      try { fs.unlinkSync(file); fs.rmdirSync(path.dirname(file)) } catch {}
+    }
+  }
 }
 
 module.exports = { check, download, install, isNewer, RELEASES_PAGE }

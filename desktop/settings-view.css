@@ -1,0 +1,157 @@
+/* Full-page settings keep the dashboard and unsent chat mounted underneath. */
+body.kd-settings-active { overflow:hidden!important }
+body.kd-settings-active .overlay.show { z-index:1250 }
+body.kd-settings-active :is(#ux-character-toggle,#bubble,#l2d-wrap,#vrm-wrap,#robot-wrap) { visibility:hidden!important }
+#kd-settings[open] {
+  --kds-bg:#111315; --kds-rail:#181a1c; --kds-card:#1c1f21; --kds-text:#f2f4f5; --kds-label:#dfe3e7;
+  --kds-muted:#a5afb9; --kds-rule:#ffffff17; --kds-input:#ffffff0d; --kds-accent:#9be9d4;
+  --accent:#71bea9; --line:var(--kds-rule); --sub:var(--kds-muted); --card:var(--kds-card); --ink:var(--kds-text);
+  color-scheme:dark; position:fixed; z-index:100; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  margin:0; border:none; border-radius:0; padding:0; overflow:hidden; display:grid; grid-template-columns:282px minmax(0,1fr);
+  background:var(--kds-bg); color:var(--kds-text); text-align:left;
+  font:400 14px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
+  letter-spacing:0; overflow-wrap:anywhere; -webkit-font-smoothing:antialiased;
+}
+#kd-settings * { box-sizing:border-box; min-width:0; scrollbar-width:thin; scrollbar-color:#ffffff25 transparent }
+#kd-settings [hidden] { display:none!important }
+#kd-settings :is(h1,h2,h3,p) { margin:0; padding:0; border:0; color:inherit; background:none }
+#kd-settings :is(button,input,select,textarea) { font-family:inherit; letter-spacing:inherit; max-width:100% }
+#kd-settings button { font-size:inherit; text-align:inherit; cursor:pointer; color:inherit; background:none; border:0; padding:0 }
+#kd-settings :is(button,select,input):disabled { opacity:.52; cursor:default }
+#kd-settings :is(button,input,select,textarea,a,summary):focus-visible,
+#kd-settings .toggle:has(input:focus-visible) { outline:2px solid var(--kds-accent)!important; outline-offset:2px }
+#kd-settings svg { display:block; flex:none; pointer-events:none }
+#kd-settings :is(.kds-rail,.kds-pane) { display:flex; flex-direction:column; min-height:0 }
+#kd-settings .kds-rail { background:var(--kds-rail); border-right:1px solid var(--kds-rule); padding-top:env(safe-area-inset-top) }
+#kd-settings :is(.kds-top,.kds-bar) { flex:none; display:flex; align-items:center; height:70px; gap:12px }
+#kd-settings .kds-top { padding:0 20px }
+#kd-settings .kds-top h2 { font-size:21px; font-weight:680 }
+#kd-settings .kds-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:12px; flex:none }
+#kd-settings .kds-top button { border:1px solid var(--kds-rule) }
+#kd-settings :is(.kds-icon,.kds-footer,.kds-result,.kds-item):hover { background:var(--kds-input); color:var(--kds-text) }
+#kd-settings .kds-search { flex:none; display:flex; gap:9px; align-items:center; height:42px; padding:0 11px; margin:6px 18px 4px; border-radius:11px; border:1px solid var(--kds-rule); background:var(--kds-input); color:var(--kds-muted) }
+#kd-settings .kds-search:focus-within { border-color:var(--kds-accent) }
+#kd-settings .kds-search input { flex:1; border:0!important; outline:0!important; border-radius:0; height:100%; padding:0; background:transparent!important; color:var(--kds-text); font-size:14px; box-shadow:none }
+#kd-settings .kds-search input::placeholder { color:var(--kds-muted); opacity:.95 }
+#kd-settings kbd { font-family:inherit; font-size:12px; line-height:21px; border:1px solid #ffffff26; padding:1px 5px; border-radius:5px; white-space:nowrap }
+#kd-settings :is(.kds-scroll,.kds-list) { flex:1; overflow:auto; overscroll-behavior:contain; min-height:0 }
+#kd-settings .kds-list { padding:0 15px 18px }
+#kd-settings .kds-group { color:var(--kds-muted); font-size:11.5px; letter-spacing:.05em; font-weight:600; margin:18px 11px 9px }
+#kd-settings .kds-item { width:100%; margin:0 0 2px; display:flex; gap:12px; align-items:center; min-height:42px; padding:9px 13px; border-radius:11px; color:var(--kds-label) }
+#kd-settings .kds-item svg { color:var(--kds-muted) }
+#kd-settings .kds-item svg:last-child { display:none; margin-left:auto }
+#kd-settings .kds-item[aria-current] { color:var(--kds-accent); background:#85e8cb16; font-weight:600 }
+#kd-settings .kds-item[aria-current] svg { color:inherit }
+#kd-settings .kds-footer { flex:none; height:42px; font-size:13px; display:flex; align-items:center; justify-content:center; gap:10px; border-radius:11px; border:1px solid var(--kds-rule); color:var(--kds-muted); margin:10px 18px calc(20px + env(safe-area-inset-bottom)) }
+#kd-settings .kds-count { color:var(--kds-muted); font-size:13px; margin:14px 10px 6px }
+#kd-settings .kds-result { width:100%; display:block; border-radius:10px; padding:10px; color:var(--kds-text) }
+#kd-settings .kds-result small { display:block; color:var(--kds-muted); font-size:12px; margin-top:3px }
+#kd-settings .kds-bar { padding:0 clamp(22px,3.5vw,52px); border-bottom:1px solid var(--kds-rule); color:var(--kds-muted); font-size:12.5px }
+#kd-settings :is(.kds-back,.kds-crumb) { display:flex; align-items:center; gap:10px }
+#kd-settings .kds-back svg { display:none }
+#kd-settings .kds-back:hover { color:var(--kds-text) }
+#kd-settings .kds-crumb b { color:var(--kds-text); font-weight:600 }
+#kd-settings .kds-bar .kds-icon { margin-left:auto }
+#kd-settings .kds-scroll { padding:0 clamp(28px,4vw,68px) calc(60px + env(safe-area-inset-bottom)) }
+#kd-settings .kds-content { width:100%; max-width:812px; padding-top:40px; margin:auto }
+#kd-settings .kds-title { font-size:26px; line-height:1.5; font-weight:680; letter-spacing:-.02em; outline:none }
+#kd-settings .kds-intro { margin-top:6px; font-size:14px; color:var(--kds-muted) }
+#kd-settings .kds-section { margin-top:30px }
+#kd-settings .kds-section-title { display:flex; align-items:center; gap:10px; font-weight:620; font-size:15px; color:var(--kds-label); margin:0 2px 12px }
+#kd-settings .kds-section-title .kds-refresh { display:flex; align-items:center; gap:6px; padding:3px 5px; font-size:12px; font-weight:500; color:var(--kds-accent); margin-left:auto }
+#kd-settings .kds-card { background:var(--kds-card); border:1px solid var(--kds-rule); border-radius:18px; padding:0 21px }
+#kd-settings .kds-card > details.assistant-fold { padding:0; margin:0; border:0; background:none }
+#kd-settings .kds-card > details.assistant-fold > summary, #kd-settings #pc-accounts .pc110 > button { display:none }
+#kd-settings .kds-card > * + * { border-top:1px solid var(--kds-rule)!important }
+#kd-settings .set-row { align-items:center; flex-wrap:wrap; gap:12px; margin:0; padding:16px 0; min-height:68px; border:none; font-size:14px; color:var(--kds-text) }
+#kd-settings .set-row + .set-row { border-top:1px solid var(--kds-rule) }
+#kd-settings .set-row .info { display:block; flex:1 1 150px; min-width:min(100%,130px) }
+#kd-settings .set-row .t { display:block; font-size:14px; font-weight:600; color:var(--kds-text); line-height:1.5 }
+#kd-settings .set-row .d { display:block; color:var(--kds-muted); font-size:12.5px; line-height:1.6; margin-top:4px; overflow-wrap:anywhere }
+#kd-settings .kds-jump { width:100%; display:flex; text-align:left }
+#kd-settings .kds-jump:hover .t, #kd-settings .kds-symbol { color:var(--kds-accent) }
+#kd-settings .kds-next { color:var(--kds-muted); margin:0 2px 0 auto }
+#kd-settings .kds-error { color:#ffb59e; font-size:13px; margin-top:6px }
+#kd-settings .kds-card :is(select,textarea,input:not([type=checkbox],[type=range],[type=radio],[type=file],[type=color]),button:not(.kds-jump),a.btn) {
+  max-width:100%; padding:8px 13px; background-color:var(--kds-input); border:1px solid var(--kds-rule); color:var(--kds-text);
+  font-size:13px; font-weight:500; line-height:1.4; border-radius:10px; box-shadow:none; min-height:35px;
+}
+#kd-settings .kds-card select { max-width:min(100%,310px); cursor:pointer }
+#kd-settings .kds-card select option { background:#282b2e; color:var(--kds-text) }
+#kd-settings .kds-card select option:disabled { color:var(--kds-muted) }
+#kd-settings .kds-card :is(button:not(.kds-jump),a.btn):hover:not(:disabled) { background-color:#ffffff14; border-color:#ffffff25 }
+#kd-settings .kds-card .danger { color:#ffab9e!important }
+#kd-settings .toggle { width:44px; height:25px; margin:0; flex:none; display:inline-block }
+#kd-settings .toggle input { inset:0 }
+#kd-settings .toggle .knob { background:#ffffff38 }
+#kd-settings .toggle .knob::after { width:19px; height:19px }
+#kd-settings .toggle input:checked ~ .knob { background:var(--kds-accent) }
+#kd-settings .toggle input:checked ~ .knob::after { background:#17362f; transform:translateX(19px) }
+#kd-settings .pc110 > .pc-small:not(:empty) { color:var(--kds-muted); margin:0; padding:0 0 14px; font-size:12px }
+#kd-settings .pc110 > .btn { margin-bottom:15px }
+#kd-settings .pc110 .pc-state { display:inline-block; margin:0 0 0 8px; font-size:11.5px; color:var(--kds-muted) }
+#kd-settings .pc110 .pc-state::before { content:""; display:inline-block; width:6px; height:6px; margin-right:6px; border-radius:50%; vertical-align:2px; background:currentColor }
+#kd-settings .pc110 .pc-state[data-value=ready] { color:var(--kds-accent) }
+#kd-settings .pc110 .pc-state:is([data-value=expired],[data-value=limited]) { color:#f6c782 }
+#kd-settings #pc-accounts .set-row:has(.pc-state[data-value=signedOut]) .pc-actions button { background:var(--kds-accent); color:#12372f; font-weight:600 }
+#kd-settings #pc-accounts .set-row, #kd-settings .kds-jump:has(+ #pc-accounts) { min-height:82px; gap:14px }
+#kd-settings #pc-accounts .set-row::before, #kd-settings .kds-jump:has(+ #pc-accounts) .kds-symbol { display:grid; place-items:center; width:39px; height:39px; flex:none; background:#ffffff0d; border:1px solid var(--kds-rule); border-radius:12px; color:#bab4ff }
+#kd-settings #pc-accounts .set-row::before { content:">_"; color:#83b2ff; font:700 17px/1 monospace }
+#kd-settings #pc-accounts .set-row:nth-child(2)::before { content:"✳"; color:#fa9b6b; font:500 24px/1 sans-serif }
+#kd-settings #ppage-ai { display:block; padding:18px 0 }
+#kd-settings #ppage-ai .use-card { background:var(--kds-input); color:var(--kds-text); border-color:var(--kds-rule) }
+#kd-settings #auth-list details { padding:10px 0; border-block:1px solid var(--kds-rule) }
+#kd-settings #auth-list summary { cursor:pointer; color:var(--kds-accent); font-size:13px; padding:6px 0 }
+#kd-settings :is(.set-col,.assistant-fold-body > :not(.set-row,.pc-small,button,#auth-list,#school-registration)) { max-width:100% }
+#kd-settings :is(.set-col,#ord-list,#school-registration) { padding:16px 0 }
+#kd-settings .kds-highlight { border-radius:9px; animation:kds-flash 2s ease-out }
+@keyframes kds-flash { 0%,40% { background:#8cedce28; box-shadow:0 0 0 5px #8cedce28 } }
+@media (max-width:980px) {
+  #kd-settings[open] { grid-template-columns:234px minmax(0,1fr) }
+  #kd-settings .kds-card { padding:0 16px }
+  #kd-settings .kds-list { padding-inline:9px }
+  #kd-settings .kds-search { margin-inline:13px }
+  #kd-settings kbd { display:none }
+}
+@media (max-width:735px) {
+  #kd-settings[open] { display:flex; flex-direction:column; padding-top:env(safe-area-inset-top) }
+  #kd-settings.kds-index .kds-pane, #kd-settings:not(.kds-index) .kds-rail, #kd-settings .kds-footer, #kd-settings .kds-crumb { display:none }
+  #kd-settings :is(.kds-rail,.kds-pane) { flex:1; width:100%; padding:0; border:0 }
+  #kd-settings .kds-list { padding:0 14px calc(16px + env(safe-area-inset-bottom)) }
+  #kd-settings .kds-search { margin:0 17px 4px; height:44px }
+  #kd-settings .kds-search input { font-size:16px }
+  #kd-settings .kds-item { min-height:46px; font-size:15px }
+  #kd-settings .kds-item svg:last-child, #kd-settings .kds-back svg { display:block }
+  #kd-settings .kds-back { font-size:14px; gap:6px; min-height:42px }
+  #kd-settings .kds-bar { padding:0 15px; height:56px }
+  #kd-settings .kds-top { height:62px; padding:0 16px }
+  #kd-settings .kds-icon { width:38px; height:38px }
+  #kd-settings .kds-scroll { padding-inline:16px }
+  #kd-settings .kds-content { padding-top:22px }
+  #kd-settings .kds-title { font-size:23px }
+  #kd-settings .kds-intro { font-size:13px }
+  #kd-settings .kds-section { margin-top:23px }
+  #kd-settings .kds-section-title { font-size:14px; margin-bottom:9px }
+  #kd-settings .set-row { padding:14px 0; gap:10px }
+  #kd-settings .set-row .info { flex-basis:120px; min-width:min(100%,118px) }
+  #kd-settings #pc-accounts .set-row, #kd-settings .kds-jump:has(+ #pc-accounts) { gap:10px }
+  #kd-settings .pc110 .pc-state { display:block; margin:2px 0 0 }
+  #kd-settings .kds-card select { min-height:40px }
+}
+@media (max-width:390px) {
+  #kd-settings .kds-card { padding:0 12px }
+  #kd-settings .kds-scroll { padding-inline:11px }
+  #kd-settings #pc-accounts .set-row::before, #kd-settings .kds-jump:has(+ #pc-accounts) .kds-symbol { display:none }
+}
+@media (prefers-reduced-motion: reduce) {
+  #kd-settings .kds-highlight { animation:none; outline:1px solid var(--kds-accent) }
+}
+#kd-settings .kds-voice-hint { display:none; color:var(--kds-muted); font-size:13px; padding:16px 0 }
+#kd-settings .assistant-fold:has(#l2d-voice-box[style*="display: none"],#l2d-voice-box[style*="display:none"]):has(#vv-box[style*="display: none"],#vv-box[style*="display:none"]) .kds-voice-hint { display:block }
+#kd-settings .kds-card .ord-row button { padding:4px!important; flex:none; width:34px }
+#kd-settings .kds-card .set-row > button.btn { flex-shrink:0; width:auto }
+#kd-settings .kds-card :is(.set-col .d,.set-col .kit-note) { font-size:12.5px; color:var(--kds-muted); line-height:1.6 }
+#kd-settings .kds-card input[type=checkbox] { accent-color:var(--kds-accent) }
+@media(max-width:480px) {
+  #kd-settings #pc-fold .set-row:has(#pc-size) .info { flex:0 0 100% }
+}

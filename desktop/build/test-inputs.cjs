@@ -1,0 +1,25 @@
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const os = require("node:os")
+const path = require("node:path")
+const cli = require("../cli")
+const codex = require("../codex")
+
+for (const failure of [false, true]) test("入力だけを終了時に削除 " + (failure ? "失敗時" : "成功時"), async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ai-fixture-"))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const parent = path.join(dir, "資料")
+  fs.mkdirSync(parent)
+  fs.writeFileSync(path.join(parent, "old.txt"), "original")
+  t.mock.method(codex, "runCodex", async () => {
+    const folder = path.join(parent, fs.readdirSync(parent).find(n => n.startsWith("質問-")))
+    assert.equal(fs.readFileSync(path.join(folder, "note.txt"), "utf8"), "input")
+    fs.writeFileSync(path.join(dir, "output.txt"), "answer")
+    return failure ? { msg: "中断" } : { code: 0, out: "OK" }
+  })
+  const result = await cli.ask({ tool: "codex", prompt: "test", files: [{name: "note.txt", text: "input"}] }, dir, {}, "mock")
+  assert.equal(result.ok, !failure)
+  assert.deepEqual(fs.readdirSync(parent), ["old.txt"])
+  assert.equal(fs.readFileSync(path.join(dir, "output.txt"), "utf8"), "answer")
+})

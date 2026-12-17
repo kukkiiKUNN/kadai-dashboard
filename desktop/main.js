@@ -103,7 +103,8 @@ function pageHtml() {
     "::-webkit-scrollbar-thumb:hover{background-color:#ffffff40}::-webkit-scrollbar-corner{background:transparent}</style>"
   const shim = style + "<script>" + ["shim.js", "pc-page.js"].map(name => fs.readFileSync(path.join(__dirname, name), "utf8")).join("\n;\n") + "</script>"
   const page = boot && boot.html ? boot.html : "<!DOCTYPE html><html><head></head><body></body></html>"
-  const html = require("./compat").adapt(page, fs.readFileSync(path.join(__dirname, "live-panels.js"), "utf8"))
+  const adapted = require("./compat").adapt(page, fs.readFileSync(path.join(__dirname, "live-panels.js"), "utf8"))
+  const html = require("./page-ui").decorate(adapted)
   const head = html.match(/<head[^>]*>/i)
   if (!head) return shim + html
   const at = head.index + head[0].length
@@ -506,34 +507,51 @@ async function updateBadge() {
 }
 
 // ---------- アプリのアップデート ----------
+let checkingUpdate = null
 async function checkUpdate(byHand) {
   if (updating) return
+  // 自動確認と手動確認が重なったら、同じ結果で一度だけ案内する。
+  if (checkingUpdate) {
+    if (byHand) checkingUpdate.manual = true
+    return
+  }
+  const request = { manual: byHand }
+  checkingUpdate = request
   try {
-    update = await updater.check()
+    const latest = await updater.check()
+    if (request !== checkingUpdate || updating) return
+    update = latest
     toBar("update", update ? { state: "ready", ver: update.ver } : { state: "none" })
-    if (byHand) {
-      if (update) startUpdate()
-      else dialog.showMessageBox(win, { type: "info", message: "最新のバージョンです", detail: "いまのバージョン: " + app.getVersion(), buttons: ["OK"] })
+    if (request.manual) {
+      if (update) await startUpdate()
+      else await dialog.showMessageBox(win, { type: "info", message: "最新のバージョンです", detail: "いまのバージョン: " + app.getVersion(), buttons: ["OK"] })
     }
   } catch (err) {
-    if (byHand) dialog.showMessageBox(win, { type: "warning", message: "アップデートを確認できませんでした", detail: err.message, buttons: ["OK"] })
+    if (request === checkingUpdate && request.manual) {
+      await dialog.showMessageBox(win, { type: "warning", message: "アップデートを確認できませんでした", detail: err.message, buttons: ["OK"] })
+    }
+  } finally {
+    if (request === checkingUpdate) checkingUpdate = null
   }
 }
 
 async function startUpdate() {
   if (!update || updating) return
-  const ask = await dialog.showMessageBox(win, {
-    type: "info",
-    message: "新しいバージョン " + update.ver + " があります",
-    detail: (update.notes ? update.notes.slice(0, 600) + "\n\n" : "") + "更新すると、アプリが一度閉じて自動でもう一度開きます。",
-    buttons: ["今すぐ更新", "あとで"],
-    defaultId: 0,
-    cancelId: 1
-  })
-  if (ask.response !== 0) return
+  // ダイアログを開く前に対象を固定し、遅れて届く別の確認結果は破棄する。
+  const candidate = update
+  checkingUpdate = null
   updating = true
   try {
-    const file = await updater.download(update, (pct) => {
+    const ask = await dialog.showMessageBox(win, {
+      type: "info",
+      message: "新しいバージョン " + candidate.ver + " があります",
+      detail: (candidate.notes ? candidate.notes.slice(0, 600) + "\n\n" : "") + "更新すると、アプリが一度閉じて自動でもう一度開きます。",
+      buttons: ["今すぐ更新", "あとで"],
+      defaultId: 0,
+      cancelId: 1
+    })
+    if (ask.response !== 0) return
+    const file = await updater.download(candidate, (pct) => {
       toBar("update", { state: "loading", pct: pct })
       if (win) win.setProgressBar(pct / 100)
     })
@@ -542,9 +560,8 @@ async function startUpdate() {
     quitting = true
     app.quit()
   } catch (err) {
-    updating = false
     if (win) win.setProgressBar(-1)
-    toBar("update", { state: "ready", ver: update.ver })
+    toBar("update", { state: "ready", ver: candidate.ver })
     const r = await dialog.showMessageBox(win, {
       type: "warning",
       message: "アップデートできませんでした",
@@ -553,7 +570,9 @@ async function startUpdate() {
       defaultId: 0,
       cancelId: 1
     })
-    if (r.response === 0) shell.openExternal(update.page || updater.RELEASES_PAGE)
+    if (r.response === 0) shell.openExternal(candidate.page || updater.RELEASES_PAGE)
+  } finally {
+    if (!quitting) updating = false
   }
 }
 

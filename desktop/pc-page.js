@@ -217,7 +217,7 @@ window.addEventListener(
           r.card.append(link)
         }
       } else if (s.state !== "loading")
-        r.card.append(node("div", "pc-small", "設定 → 詳細設定 → AIアカウント で確認できます。"))
+        r.card.append(node("div", "pc-small", "設定 → AIアシスト → アカウントと使用量 で確認できます。"))
       syncSelect()
     }
     let initialized = false,
@@ -234,7 +234,7 @@ window.addEventListener(
       const key = select.value.slice(4)
       const blocked = select.value.startsWith("cli:") && states[key]?.state !== "ready"
       if (!AI.busy) byId("ai-send").disabled = checking || blocked
-      if (blocked) byId("ai-note").textContent = "設定 → 詳細設定 → AIアカウント でログイン状態を確認してください。"
+      if (blocked) byId("ai-note").textContent = "設定 → AIアシスト → アカウントと使用量 でログイン状態を確認してください。"
       else if (!AI.busy) aiProviderView()
     }
     async function check(tool) {
@@ -293,6 +293,7 @@ window.addEventListener(
       refresh()
     }
     if (AI.inited && select.options.length) window.aiSetModels()
+    window.aiCurrentAccountRevision = tool => states[tool]?.revision
     const send = window.aiSend
     window.aiSend = async function () {
       if (!select.value.startsWith("cli:")) return send.apply(this, arguments)
