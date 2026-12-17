@@ -84,7 +84,10 @@ jobs:
         run: npm version "${TAG#v}" --no-git-tag-version --allow-same-version
 
       - name: 部品を入れる
-        run: npm install
+        run: npm ci
+
+      - name: 梱包時のファイル選択をテスト
+        run: node build/test-dependencies.cjs
 
       - name: Electron（castLabs版）の本体を入れる
         run: node node_modules/electron/install.js

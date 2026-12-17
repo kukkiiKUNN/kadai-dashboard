@@ -1,7 +1,7 @@
 {
   "name": "kadai-dashboard",
   "productName": "課題ダッシュボード",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "課題ダッシュボードのデスクトップアプリ（Windows / Mac）",
   "author": "Cookie",
   "main": "main.js",
@@ -13,7 +13,8 @@
   },
   "devDependencies": {
     "electron": "github:castlabs/electron-releases#v45.5.0+wvcus",
-    "electron-builder": "^26.0.0"
+    "electron-builder": "^26.0.0",
+    "glob": "file:build/glob-compat"
   },
   "build": {
     "appId": "com.cookie.kadaidashboard",
@@ -99,5 +100,11 @@
       "icon": "build/icon.png"
     }
   },
-  "repository": "https://github.com/kukkiiKUNN/kadai-dashboard"
+  "repository": "https://github.com/kukkiiKUNN/kadai-dashboard",
+  "overrides": {
+    "tar": "8.1.9",
+    "minimatch@>=7 <11.0.8": "11.0.13",
+    "semver@>=7 <7.8.6": "7.8.6",
+    "glob@7": "$glob"
+  }
 }

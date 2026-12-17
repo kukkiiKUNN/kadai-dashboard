@@ -52,8 +52,10 @@ async function list() {
 
 // 名前に使えない文字をよける
 function safeName(n, i) {
-  const s = path.basename(String(n || "")).replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").slice(0, 80)
-  return s || "file" + i
+  const raw = path.basename(String(n || "")).normalize("NFC").replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").replace(/[ .]+$/g, "")
+  if (!raw || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(raw)) return "file" + i
+  const ext = path.extname(raw).slice(0, 12)
+  return Array.from(path.parse(raw).name).slice(0, 45).join("") + ext
 }
 
 // いまフォルダにあるファイルの一覧（作ったファイルを見つける用）
@@ -80,19 +82,44 @@ async function ask(req, workDir) {
   if (!TOOLS.includes(tool)) return { ok: false, msg: "使えないAIです" }
   const exe = await findOne(tool)
   if (!exe) return { ok: false, msg: (tool === "claude" ? "Claude Code" : "Codex") + " が見つからないよ。インストールしてログインしてね" }
-  const prompt = String(req.prompt || "").slice(0, 200000)
+  let prompt = String(req.prompt || "")
+  if (prompt.length > 200000) return { ok: false, msg: "会話が長すぎます。新しいチャットで質問してください。" }
+  const files = Array.isArray(req.files) ? req.files : []
+  if (files.length > 12) return { ok: false, msg: "資料は課題本文を含めて12件までです。添付を減らしてください。" }
+  for (const f of files) {
+    if (typeof f?.text === "string") {
+      if (f.text.length > 200000) return { ok: false, msg: "資料のテキストが20万文字を超えています。添付を減らしてください。" }
+    } else if (typeof f?.data !== "string" || !f.data.length || f.data.length >= 12000000 ||
+               f.data.length % 4 || !/^[a-zA-Z0-9+/]+={0,2}$/.test(f.data)) {
+      return { ok: false, msg: "大きすぎるか、読み取れない添付があります。添付を確認してください。" }
+    }
+  }
 
-  // 資料を置く場所：作業フォルダがあれば「その中の 資料/」、なければ一時フォルダ（終わったら消す）
+  // 質問ごとに資料を分け、以前の同名ファイルにも今回の資料にも上書きしない。
   const dir = workDir || fs.mkdtempSync(path.join(os.tmpdir(), "kadai-ai-"))
-  const inDir = workDir ? path.join(workDir, "資料") : dir
-  fs.mkdirSync(inDir, { recursive: true })
   try {
-    const files = Array.isArray(req.files) ? req.files.slice(0, 12) : []
-    files.forEach((f, i) => {
-      const p = path.join(inDir, safeName(f.name, i))
-      if (typeof f.text === "string") fs.writeFileSync(p, f.text.slice(0, 200000), "utf8")
-      else if (typeof f.data === "string" && f.data.length < 12000000) fs.writeFileSync(p, Buffer.from(f.data, "base64"))
+    let inDir = dir
+    if (workDir && files.length) {
+      const parent = path.join(dir, "資料")
+      fs.mkdirSync(parent, { recursive: true })
+      if (fs.lstatSync(parent).isSymbolicLink()) return { ok: false, msg: "資料の保存先を確認してください。" }
+      inDir = fs.mkdtempSync(path.join(parent, "質問-"))
+    }
+    const names = files.map((f, i) => {
+      const { name, ext } = path.parse(safeName(f.name, i))
+      const bytes = typeof f.text === "string" ? f.text : Buffer.from(f.data, "base64")
+      for (let j = 1; ; j++) {
+        const leaf = name + (j === 1 ? "" : " (" + j + ")") + ext
+        try {
+          fs.writeFileSync(path.join(inDir, leaf), bytes, { flag: "wx", mode: 0o600 })
+          return leaf
+        } catch (e) { if (e.code !== "EEXIST") throw e }
+      }
     })
+    if (names.length) {
+      const folder = workDir ? "資料/" + path.basename(inDir) + "/" : "./"
+      prompt = "今回の資料の場所は " + folder + " です。この中の " + JSON.stringify(names) + " だけを参照し、以前の資料は参照しないでください。\n" + prompt
+    }
 
     const outFile = path.join(os.tmpdir(), "kadai-ai-answer-" + Date.now() + ".txt")
     // 質問は引数ではなく入力（stdin）で渡す（文字がこわれない・Windowsでも安全）
@@ -133,8 +160,8 @@ function run(exe, args, cwd, input) {
     const child = spawn(exe, args, { cwd, env, shell: IS_WIN && /\.cmd$/i.test(exe), windowsHide: true })
     let out = "", err = "", timeout = false
     const timer = setTimeout(() => { timeout = true; child.kill() }, TIME_LIMIT)
-    child.stdout.on("data", (d) => { if (out.length < 400000) out += d })
-    child.stderr.on("data", (d) => { if (err.length < 20000) err += d })
+    child.stdout.setEncoding("utf8").on("data", (d) => { if (out.length < 400000) out += d })
+    child.stderr.setEncoding("utf8").on("data", (d) => { if (err.length < 20000) err += d })
     child.on("error", (e) => { clearTimeout(timer); done({ out, err: String(e.message), timeout, code: -1 }) })
     child.on("close", (code) => { clearTimeout(timer); done({ out, err, timeout, code }) })
     child.stdin.on("error", () => {})

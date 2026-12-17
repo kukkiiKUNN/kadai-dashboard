@@ -1,0 +1,9 @@
+{
+  "name": "kadai-build-glob-compat",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Callback adapter for @electron/asar 3 and rimraf 2 (build time only)",
+  "dependencies": {
+    "modern-glob": "npm:glob@14.0.9"
+  }
+}
