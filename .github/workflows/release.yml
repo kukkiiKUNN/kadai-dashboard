@@ -63,7 +63,7 @@ jobs:
       matrix:
         include:
           - os: ${{ inputs.mac_runner || 'macos-26-intel' }}
-            cmd: npm run dist:mac
+            cmd: ./node_modules/.bin/electron-builder --mac zip --arm64 --x64 --publish never
           - os: windows-latest
             cmd: npm run dist:win
     runs-on: ${{ matrix.os }}
@@ -113,6 +113,29 @@ jobs:
         run: ${{ matrix.cmd }}
 
       # 起動してすぐ落ちる版を配らないように、20秒動かして確かめる
+      # Avoid mac_alias's 32-bit Finder ID limit when creating DMGs on APFS.
+      - name: Macのディスクイメージを作成して検証
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arch in arm64 x64; do
+            source="dist/mac-$arch/KadaiDashboard.app"
+            if [ "$arch" = x64 ] && [ ! -d "$source" ]; then source=dist/mac/KadaiDashboard.app; fi
+            file="dist/KadaiDashboard-mac-$arch"
+            codesign --verify --deep "$source"
+            unzip -tq "$file.zip"
+            stage=$(mktemp -d "$RUNNER_TEMP/kadai-$arch.XXXXXX")
+            ditto "$source" "$stage/KadaiDashboard.app"
+            ln -s /Applications "$stage/Applications"
+            for attempt in 1 2 3; do
+              if hdiutil create -ov -fs HFS+ -format UDZO -volname KadaiDashboard -srcfolder "$stage" "$file.dmg"; then break; fi
+              if [ "$attempt" = 3 ]; then exit 1; fi
+              sleep 4
+            done
+            hdiutil verify "$file.dmg"
+          done
+
       - name: Macで起動できるか確認
         if: runner.os == 'macOS'
         shell: bash
