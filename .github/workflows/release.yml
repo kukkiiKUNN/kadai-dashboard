@@ -144,8 +144,8 @@ jobs:
           arm=dist/mac-arm64/KadaiDashboard.app
           intel=dist/mac/KadaiDashboard.app
           if [ ! -d "$intel" ]; then intel=dist/mac-x64/KadaiDashboard.app; fi
-          lipo -verify_arch arm64 "$arm/Contents/MacOS/KadaiDashboard"
-          lipo -verify_arch x86_64 "$intel/Contents/MacOS/KadaiDashboard"
+          lipo "$arm/Contents/MacOS/KadaiDashboard" -verify_arch arm64
+          lipo "$intel/Contents/MacOS/KadaiDashboard" -verify_arch x86_64
           app="$intel"
           if [ "$(uname -m)" = arm64 ]; then app="$arm"; fi
           exe="$app/Contents/MacOS/$(defaults read "$PWD/$app/Contents/Info.plist" CFBundleExecutable)"
