@@ -6,7 +6,12 @@ const openCampus = () => ipcRenderer.send("open-campus")
 if (location.protocol === "kadai:" && location.host === "app") {
   contextBridge.exposeInMainWorld("kadaiApp", {
     openCampus,
-    call: (fn, args) => ipcRenderer.invoke("rpc", fn, args)
+    call: (fn, args) => ipcRenderer.invoke("rpc", fn, args),
+    // このパソコンの Claude Code / Codex
+    cli: {
+      list: () => ipcRenderer.invoke("cli-list"),
+      ask: (req) => ipcRenderer.invoke("cli-ask", req)
+    }
   })
 } else if (location.protocol === "file:") {
   // アプリに入っている画面（タイトルバー・ログイン案内・オフライン）

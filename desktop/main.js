@@ -569,6 +569,18 @@ ipcMain.handle("rpc", async (e, fn, args) => {
 
 ipcMain.handle("info", (e) => ({ version: app.getVersion(), os: process.platform }))
 
+// アプリ版だけの AI（Claude Code / Codex）。ダッシュボードの画面からだけ呼べる
+const cli = require("./cli")
+function fromApp(e) {
+  return !!e.senderFrame && e.senderFrame === e.sender.mainFrame &&
+    e.sender === view?.webContents && e.senderFrame.url.startsWith("kadai://app/")
+}
+ipcMain.handle("cli-list", async (e) => (fromApp(e) ? cli.list() : []))
+ipcMain.handle("cli-ask", async (e, req) => {
+  if (!fromApp(e)) return { ok: false, msg: "許可されていない呼び出しです" }
+  try { return await cli.ask(req) } catch (err) { return { ok: false, msg: "うまく動かなかったよ：" + err.message } }
+})
+
 ipcMain.on("open-campus", (e) => {
   if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame) return
   if ((e.sender === bar?.webContents && fromOurPage(e)) ||
