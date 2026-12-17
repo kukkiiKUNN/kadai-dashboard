@@ -313,8 +313,31 @@ function openLogin(url) {
   loginWin.webContents.on("did-finish-load", check)
   loginWin.webContents.on("did-navigate", () => setTimeout(check, 300))
   loginWin.webContents.setWindowOpenHandler(({ url }) => {
+    // Googleの「権限を確認」の小さいウィンドウは、アプリの中で開く（外のブラウザだと別のアカウントになりがち）
+    let host = ""
+    try { host = new URL(url).host } catch (e) {}
+    if (/^(accounts\.google\.com|script\.google\.com)$/.test(host)) {
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          width: 480, height: 640, title: "Googleの許可", autoHideMenuBar: true,
+          backgroundColor: "#ffffff", webPreferences: { contextIsolation: true, sandbox: true }
+        }
+      }
+    }
     if (/^https?:/i.test(url)) shell.openExternal(url)
     return { action: "deny" }
+  })
+  // 許可のウィンドウが閉じたら、許可できたか確かめる
+  loginWin.webContents.on("did-create-window", (child) => {
+    child.on("closed", () => {
+      if (!loginWin) return
+      setTimeout(async () => {
+        if (!loginWin) return
+        if (await refreshBoot()) { if (loginWin) loginWin.close() }
+        else loginWin.webContents.reload()
+      }, 800)
+    })
   })
   loginWin.on("closed", () => {
     loginWin = null
@@ -503,6 +526,7 @@ function makeMenu() {
   const appItems = [
     { label: "課題ダッシュボードについて", role: "about" },
     { label: "アップデートを確認…", click: () => checkUpdate(true) },
+    { label: "Googleの許可を確認…", click: () => openLogin(server.EXEC_URL + "?app=1") },
     { type: "separator" },
     { label: "ログアウト", click: () => logout() }
   ]
