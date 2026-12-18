@@ -54,6 +54,8 @@ async function boot() {
 async function post(fn, args) {
   const res = await send(EXEC_URL, {
     method: "POST",
+    // History reads can be retried. A stalled prefetch must not block the queue.
+    ...(["aiGetChat","aiGetChats"].includes(fn) ? {signal:AbortSignal.timeout(30000)} : {}),
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({ fn: fn, args: args || [], token: token })
   })

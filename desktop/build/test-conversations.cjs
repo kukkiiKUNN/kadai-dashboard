@@ -21,3 +21,79 @@ test("account isolation, restart, model switches and truncated server window",t=
  a.remove(id)
  assert.deepEqual(a.load(id),[])
 })
+
+test("prime uses authorized IDs only, including empty histories, and ignores broken files",async t=>{
+  const root=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"kadai-warm-"))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const store=archive(root,"demo")
+  store.sync("1",[])
+  store.append("2","Gemini","Q","A")
+  store.append("3","Codex","hidden","private")
+  fs.writeFileSync(store.file("4"),'{"id":"4","messages":[null]}')
+  const chats=["1","2","4","5","../3"].map(id=>({id}))
+  await store.prime(chats)
+  assert.deepEqual(chats[0].localRows,[])
+  assert.equal(chats[1].localRows[1].model,"Gemini")
+  assert.ok(!JSON.stringify(chats).includes("private"))
+  assert.ok(chats.slice(2).every(c=>!c.localRows))
+})
+
+test("a late history read cannot recreate a deleted file",async t=>{
+  const root=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"kadai-late-"))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const source=fs.readFileSync(require.resolve("../main"),"utf8")
+  const html='let CONFIG = {"userCode":"test","userEmail":"x@example.invalid"};'
+  const store=archive(root,account(html))
+  store.append("1","Gemini","Q","A")
+  const api={}, e={senderFrame:{url:"kadai://app/"}}
+  let reply
+  const scope={fs,archive,account,boot:{html},app:{getPath:()=>root},fromApp:()=>true,
+    ipcMain:{handle:(name,handler)=>api[name]=handler},
+    server:{call:async fn=>fn==="aiGetChat"?new Promise(resolve=>{reply=resolve}):{ok:true,v:{ok:true}}}}
+  require("node:vm").runInNewContext(source.slice(source.indexOf("const historyReads ="),source.indexOf('ipcMain.handle("info"')),scope)
+  const pending=api.rpc(e,"aiGetChat",["1"])
+  await api.rpc(e,"aiDelChat",["1"])
+  reply({ok:true,v:{ok:true,msgs:[{r:"a",t:"late"}]}})
+  assert.equal((await pending).ok,false)
+  assert.equal(fs.existsSync(store.file("1")),false)
+})
+
+test("switches keep the same nodes and one request per chat; late sync cannot erase a reply",async()=>{
+  const {installChatCache}=require("../chat-cache")
+  function container(){
+    return {
+      children:[],scrollTop:0,scrollHeight:300,clientHeight:100,
+      get firstChild(){ return this.children[0] },
+      append(node){
+        if(node.parent) node.parent.children.splice(node.parent.children.indexOf(node),1)
+        node.parent=this
+        this.children.push(node)
+      },
+      replaceChildren(fragment){ this.children=[]; while(fragment?.firstChild)this.append(fragment.firstChild) }
+    }
+  }
+  const box=container(), calls=[], response={}, AI={chats:["1","2"].map(id=>({id,localRows:[{r:"a",t:id}]}))}
+  const scope={AI,aiScroll(){},aiBubble(r,t){box.append({r,t})},
+    document:{getElementById:()=>box,createDocumentFragment:container},
+    kadaiApp:{call:(_, [id])=>new Promise(resolve=>{calls.push(id);response[id]=resolve})}}
+  scope.window=scope
+  require("node:vm").runInNewContext("("+installChatCache.toString()+")()",scope)
+  const cache=scope.kdChats, open=id=>{AI.cur=id;cache.open(id)}
+  cache.prune()
+  open("1")
+  const node=box.firstChild
+  box.scrollTop=50
+  for(let i=0;i<10;i++){open("2");open("1")}
+  assert.equal(box.firstChild,node)
+  assert.equal(box.scrollTop,50)
+  const finish=cache.start("1","Gemini","Q")
+  open("2")
+  finish("answer")
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.deepEqual(calls,["1","2"])
+  for(const id of calls) response[id]({ok:true,v:{ok:true,msgs:[]}})
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(box.firstChild.t,"2")
+  open("1");open("2");open("1")
+  assert.deepEqual(box.children.map(n=>n.t),["1","answer"])
+})

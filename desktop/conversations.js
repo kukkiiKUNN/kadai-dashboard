@@ -41,8 +41,12 @@ function archive(root, owner) {
   function load(id) {
     const f = file(id)
     if (!fs.existsSync(f)) return []
-    const data = JSON.parse(fs.readFileSync(f,"utf8"))
-    if (data.id !== id || !Array.isArray(data.messages)) throw Error("会話ファイルが破損しています")
+    return parse(id,fs.readFileSync(f,"utf8"))
+  }
+  function parse(id,text) {
+    const data = JSON.parse(text)
+    if (data.id !== id || !Array.isArray(data.messages) ||
+        !data.messages.every(m => (m?.r==="a" || m?.r==="u") && typeof m.t==="string")) throw Error("会話ファイルが破損しています")
     return data.messages
   }
   function save(id,messages) {
@@ -56,9 +60,24 @@ function archive(root, owner) {
   }
   return {
     file,load,
+    // Seed only the conversations returned by the authenticated list call.
+    // Bound initial IPC size. Larger histories still load on first access.
+    async prime(chats) {
+      let remaining = 8 * 1024 * 1024
+      for (const chat of chats) {
+        try {
+          const f = file(chat.id)
+          const info = await fs.promises.lstat(f)
+          if (!info.isFile() || info.size > remaining) continue
+          const rows = parse(chat.id,await fs.promises.readFile(f,"utf8"))
+          chat.localRows = rows
+          remaining -= info.size
+        } catch { /* Missing or unreadable: use the regular history request. */ }
+      }
+    },
     sync(id,remote) {
       const rows = load(id), merged = merge(rows,remote)
-      return merged === rows ? rows : save(id,merged)
+      return merged === rows && fs.existsSync(file(id)) ? rows : save(id,merged)
     },
     append(id,model,question,answer) {
       if (typeof question !== "string" || !answer || typeof answer !== "string") throw Error("会話を確認できません")

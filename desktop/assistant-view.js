@@ -148,6 +148,7 @@
     const render = window.aiRenderList
     window.aiRenderList = function () {
       const result = render.apply(this, arguments)
+      window.kdChats?.prune()
       renderHistory()
       return result
     }
@@ -228,7 +229,7 @@
       const actions = message.querySelector(".ai-acts")
       if (who === "u") {
         const task = window.AITASK
-        const files = [...(task?.data?.files || []), ...AI.imgs.filter(f=>f.file)]
+        const files = arguments.length >= 6 ? [] : [...(task?.data?.files || []), ...AI.imgs.filter(f=>f.file)]
         if (AI.busy && files.length && !id("ai-msgs").querySelector(".ai-typing,.kd-run:not(.finished)")) {
           const info = element("div", "kd-files", files.map(f => f.name || f.title || "添付資料").join("、"))
           info.insertAdjacentHTML("afterbegin", icon("paperclip", 14))

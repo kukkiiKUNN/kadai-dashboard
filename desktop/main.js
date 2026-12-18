@@ -606,6 +606,8 @@ function fromOurPage(e) {
 }
 
 const {account,archive} = require("./conversations")
+// Late responses from a prefetch must not re-create a deleted archive.
+const historyReads = new Map()
 const historyFor = () => archive(app.getPath("userData"),account(boot?.html))
 const saveWarning = "会話ファイルを更新できませんでした。PCの空き容量と保存権限をご確認ください。"
 ipcMain.handle("chat-reveal", (event,id) => {
@@ -621,14 +623,31 @@ ipcMain.handle("rpc", async (e, fn, args) => {
   const url = e.senderFrame ? e.senderFrame.url : ""
   if (!url.startsWith("kadai://app/")) return { ok: false, msg: "許可されていない呼び出しです" }
   try {
-    const local = fromApp(e) && ["aiGetChat","aiChat","aiCliStart","aiDelChat"].includes(fn)
+    const local = fromApp(e) && ["aiGetChats","aiNewChat","aiGetChat","aiChat","aiCliStart","aiDelChat"].includes(fn)
     const store = local && historyFor()
-    const response = await server.call(String(fn), Array.isArray(args) ? args : [])
+    let key
+    if (store && fn === "aiGetChat") {
+      try { key = store.file(args[0]) } catch { /* Keep server access without a local identity. */ }
+    }
+    const token = key && Symbol()
+    if (key) historyReads.set(key,token)
+    let response
+    try {
+      response = await server.call(String(fn), Array.isArray(args) ? args : [])
+      if (key && historyReads.get(key)!==token) return {ok:false,msg:"会話が変更されました"}
+    } finally {
+      if (key && historyReads.get(key)===token) historyReads.delete(key)
+    }
     const value = response?.v
     if (store && response.ok && value?.ok) {
       const id = args[0]
       try {
-        if (fn === "aiDelChat") store.remove(id)
+        if (fn === "aiNewChat") store.sync(value.id,[])
+        if (fn === "aiGetChats" && Array.isArray(value.chats)) await store.prime(value.chats)
+        if (fn === "aiDelChat") {
+          historyReads.delete(store.file(id))
+          store.remove(id)
+        }
         if (fn === "aiGetChat") value.msgs = store.sync(id, value.msgs)
         if (fn === "aiCliStart") value.past = store.sync(id, value.past || []).slice(-8).map(m=>({r:m.r,t:m.t.slice(0,10000)}))
         if (fn === "aiChat") store.append(id,"Gemini",String(args[1] || (args[2]?.length ? "画像を添付" : "")),value.text)
