@@ -61,7 +61,7 @@ if ('scrollRestoration' in history) {
 </header>
 <section class="hero wrap" aria-label="課題ダッシュボードの紹介">
 <div class="heroCopy">
-<a class="version" href="#news"><span>NEW</span> PC版 v1.0.12 を公開しました <svg class="ico" aria-hidden="true"><use href="#right"/></svg></a>
+<a class="version" href="#news"><span>NEW</span> PC版 v1.0.13 を公開しました <svg class="ico" aria-hidden="true"><use href="#right"/></svg></a>
 <h1>今日の課題を、<br>ひと目で。</h1>
 <p>Google Classroom の課題と時間割を一覧に。<br class="wide">締切を見たら、そのまま集中タイマーを開始。</p>
 <div class="actions"><a class="primary" href="https://script.google.com/macros/s/AKfycbwBlv-cuZsGApYzr4O4fPi-zavosX8A8kkFNkeyceqooSCzylUp0ZNyP1gsEkZwr8QV/exec" target="_blank" rel="noopener noreferrer">Webアプリを開く <svg class="ico" aria-hidden="true"><use href="#ext"/></svg></a><a href="#download" class="sub"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg> アプリ版を見る</a></div>
@@ -131,6 +131,10 @@ if ('scrollRestoration' in history) {
 <section id="news" class="wrap section split">
 <div><div class="micro">RELEASE NOTES</div><h2>更新情報</h2></div>
 <div class="lines">
+<article class="reveal" id="ai-switch"><div><time datetime="2026-12-18">2026.12.18</time><span>デスクトップ版 v1.0.13</span></div><h3>別のチャットから、読んでいたところへすぐ戻れます</h3>
+<p>開いた会話とスクロール位置をアプリ内に保持します。数学の解説を読んでいる途中で別の科目を確認しても、元のチャットに戻るたびに履歴を読み込み直すことはありません。</p>
+<p>このPCにある履歴は一覧と一緒に読み込み、ほかの端末で追加した回答は裏で確認します。まだ取得できていない会話は、最初に開くときに少し時間がかかる場合があります。</p>
+<p>別の会話を開いている間に届いた回答も、元の会話で確認できます。古い通信結果で新しい回答が消えたり、削除した会話ファイルが復活したりする問題にも対処しました。複数端末で会話が進んだときに、同じ履歴が重複する場合がある問題も修正しました。</p></article>
 <article class="reveal" id="ai-progress"><div><time datetime="2026-12-18">2026.12.18</time><span>デスクトップ版 v1.0.12</span></div><h3>AIの返事を待つ間に、作業の様子がわかります</h3>
 <p>質問の下に、いまの状況と経過時間を表示します。Geminiは送信と回答待ち、CodexとClaude Codeは取得できた途中報告やツールの使用状況も確認できます。回答後は「作業履歴」を開くと、この画面での経過を振り返れます。</p>
 <a href="assets/screens/ai-progress.png" aria-label="AIの作業履歴の表示例を拡大"><img loading="lazy" src="assets/screens/ai-progress.png" alt="PC版の表示例。質問の下にCodexの途中報告と資料の読み取りなどの経過が時系列で並んでいます" width="1440" height="900" style="display:block;width:100%;max-width:760px;height:auto;margin:20px 0 8px;border-radius:16px"></a>
@@ -172,6 +176,8 @@ if ('scrollRestoration' in history) {
 <details><summary>ベータ版でログインや音楽再生ができないときは？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>ベータ版ではGoogleログインやアプリ内でのSpotify再生ができない場合があります。ログインできないときはWebアプリを、音楽を聴くときは内蔵音楽かSpotifyの公式アプリをお試しください。</p></details>
 <details><summary>チェックを入れると提出されますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>チェックは自分の作業を記録するためのものです。提出や提出状況の確認は、課題の詳細にある「Classroomで開く」から行ってください。</p></details>
 <details><summary>スマホでも使えますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>パソコン、タブレット、スマホのブラウザに合わせて画面が変わります。課題のチェックリストは利用中の端末に保存されます。</p></details>
+<details id="ai-sync"><summary>AIのチャットを切り替えると、毎回読み込みが入りますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary>
+<p>PC版 v1.0.13以降では、開いた会話をそのまま表示し、必要なときに裏で同期します。初回にPCに履歴がないときや、大きな履歴の準備が終わっていないときは読み込みが必要です。通信に失敗したときは、その会話だけ再試行できます。アプリを再起動すると会話一覧の取得には通信が必要です。</p></details>
 <details id="ai-files"><summary>PC版の会話ファイルはどこに保存されますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary>
 <p>v1.0.12以降は、AIアシスト右上のフォルダを押すと、選択中の会話の保存場所を開けます。質問と回答はこのPCのアプリデータ内に暗号化なしのJSON形式で保存されます。添付本体や途中の作業履歴、未送信の下書きは含みません。以前の履歴はサーバーに残っている範囲で取り込まれます。AIに渡すのは直近の会話です。</p></details>
 <details id="ai-uploads"><summary>CodexやClaude Codeにどんな資料を添付できますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary>
