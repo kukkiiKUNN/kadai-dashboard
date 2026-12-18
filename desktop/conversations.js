@@ -19,18 +19,22 @@ function same(a,b) {
   const x = comparable(a), y = comparable(b)
   return x === y || (b.t.length >= 1200 && x.startsWith(y))
 }
-// Find the last matching server window. Server history may be older than our local answers.
+// The server retains only a sliding window. Local-only turns can occur
+// anywhere in it after a failed upload. Match complete turns in order and
+// consume each occurrence once, so a repeated question still keeps its answer.
 function merge(local, remote) {
   const rows = remote.filter(m => ["u","a"].includes(m?.r) && typeof m.t === "string").map(({r,t}) => ({r,t}))
-  if (!rows.length) return local
-  for (let end = local.length; end >= rows.length; end--) {
-    const n = Math.min(end,rows.length)
-    if (rows.every((m,i) => i < rows.length-n || same(local[end-rows.length+i],m))) return local
+  let next = 0
+  for (let i = 0; i < local.length && next < rows.length; i++) {
+    if (!same(local[i],rows[next])) continue
+    if (rows[next].r === "u" && rows[next+1]?.r === "a") {
+      if (!same(local[i+1],rows[next+1])) continue
+      i++
+      next++
+    }
+    next++
   }
-  for (let n = Math.min(rows.length,local.length); n > 0; n--) {
-    if (rows.slice(0,n).every((m,i) => same(local[local.length-n+i],m))) return local.concat(rows.slice(n))
-  }
-  return local.concat(rows)
+  return next === rows.length ? local : local.concat(rows.slice(next))
 }
 function archive(root, owner) {
   const dir = owner && path.join(root,"conversations",owner)

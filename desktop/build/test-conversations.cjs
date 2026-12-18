@@ -97,3 +97,18 @@ test("switches keep the same nodes and one request per chat; late sync cannot er
   open("1");open("2");open("1")
   assert.deepEqual(box.children.map(n=>n.t),["1","answer"])
 })
+
+test("rolling server window across local-only turns stays idempotent and preserves repeats",()=>{
+  const {merge}=require("../conversations")
+  const turn=i=>[{r:"u",t:"Q"+i},{r:"a",t:"A"+i}]
+  const common=Array.from({length:8},(_,i)=>turn(i)).flat()
+  const local=common.concat(turn(8))
+  const remote=common.slice(2).concat(turn(9))
+  const result=merge(local,remote)
+  assert.deepEqual(result,local.concat(turn(9)))
+  assert.equal(merge(result,remote),result)
+  const repeat=remote.slice(2).concat(turn(9))
+  assert.deepEqual(merge(result,repeat),result.concat(turn(9)))
+  const another=[turn(9)[0],{r:"a",t:"別解"}]
+  assert.deepEqual(merge(result,remote.concat(another)),result.concat(another))
+})
