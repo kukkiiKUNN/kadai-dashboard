@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">
+<title>翻訳 · 課題ダッシュボード</title>
+<link rel="stylesheet" href="translate.css"><script defer src="translate.js"></script></head>
+<body>
+<header><h1>翻訳</h1><span>さらしな <b>ベータ版</b></span><button id="key" aria-haspopup="dialog">APIキー設定</button></header>
+<main>
+<div class="lang"><strong id="from">英語</strong><button id="swap" aria-label="翻訳方向を入れ替える" title="翻訳方向を入れ替える">⇄</button><strong id="to">日本語</strong></div>
+<div class="pair">
+<section><label for="source">原文</label><button id="clear">クリア</button>
+<textarea id="source" spellcheck="false" autocomplete="off" placeholder="翻訳したい文章を入力…" autofocus></textarea>
+<footer><small id="length">0 / 5,000</small><button class="go" id="send" disabled>翻訳する　→</button></footer></section>
+<section><label for="target">訳文</label><select id="style" aria-label="訳文の文体"><option value="auto">文体 · 自動</option><option value="polite">敬体 · です／ます</option><option value="plain">常体 · だ／である</option></select>
+<textarea id="target" readonly placeholder="ここに訳文が表示されます"></textarea>
+<footer><small id="count"></small><button id="copy" disabled>訳文をコピー</button></footer></section>
+</div>
+<p role="status" id="status"></p><p id="note">「翻訳する」を押すと原文をSarashinaに送ります。課題や会話履歴は添付されません。<br>個人情報や秘密情報は入力しないでください。</p></main>
+<dialog id="settings"><h2>さらしなのAPIキー</h2>
+<p>このPCの同じOSユーザーで共有されます。Macはキーチェーン、WindowsはOSの暗号化機能を使用します。</p>
+<p id="state"></p>
+<input id="secret" aria-label="APIキー" type="password" autocomplete="new-password" placeholder="APIキーを貼り付け" maxlength="4096" spellcheck="false">
+<p role="status" id="feedback"></p>
+<footer><button id="remove">登録を削除</button><button id="cancel">閉じる</button><button class="go" id="save">保存</button></footer></dialog>
+</body></html>

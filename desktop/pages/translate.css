@@ -1,0 +1,35 @@
+*{box-sizing:border-box}
+body{margin:0;color:#edf2f3;background:#111315;color-scheme:dark;font:14px/1.7 -apple-system,"Yu Gothic UI",sans-serif}
+header,footer,.lang{display:flex;align-items:center;gap:12px}
+header{padding:16px 4%;border-bottom:1px solid #ffffff14}
+h1,h2{font-size:20px;letter-spacing:.02em;margin:0}
+header span,small,p{color:#abb5bc}
+b{font-size:11px;font-weight:500;background:#98ebd214;color:#a6ebd6;border-radius:6px;padding:4px 7px}
+button,select,input{border:1px solid #ffffff1c;background:#25292e;color:inherit;font:inherit;border-radius:10px;padding:7px 13px}
+button,select{cursor:pointer}
+button:hover:enabled{filter:brightness(1.18)}
+:focus-visible{outline:2px solid #92e5d1;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+#key,#cancel,footer button:last-child{margin-left:auto}
+main{max-width:1240px;margin:auto;padding:18px 4%}
+.lang{justify-content:center;gap:24px;margin:2px 0 19px}
+.lang strong{font-size:16px}
+#swap{font-size:22px;line-height:1;border-radius:22px;background:#1d2326;color:#a2ead7}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+section{display:grid;grid-template-columns:1fr auto;align-items:center;gap:13px;padding:17px 19px;background:#1a1e22;border:1px solid #ffffff15;border-radius:20px;min-width:0}
+section:focus-within{border-color:#91dac999}
+label{font-weight:600}
+textarea,footer{grid-column:1/-1}
+textarea{background:none;border:0;font-size:16px;line-height:1.8;font-family:inherit;font-size:17px;line-height:1.85;resize:none;width:100%;height:max(155px,calc(100vh - 410px));color:inherit}
+textarea:focus{outline:none}
+textarea::placeholder{color:#929da8}
+.go{color:#0d352c;background:#9cebd6;font-weight:600}
+#clear,select{padding:5px 9px;font-size:13px;color:#cdd6db}
+#status,#feedback{min-height:24px;color:#9cebd6}
+#note{font-size:12px}
+dialog{background:#1d2226;color:inherit;border:1px solid #ffffff20;border-radius:20px;padding:25px;width:min(440px,93vw)}
+dialog::backdrop{background:#000a}
+input{width:100%}
+#remove,.warn{color:#ffb6a7!important}
+#save{margin:0}
+@media(max-width:690px){.pair{grid-template-columns:1fr}textarea{height:130px}section{padding:13px}header{gap:7px}#key{font-size:12px;padding:6px}}

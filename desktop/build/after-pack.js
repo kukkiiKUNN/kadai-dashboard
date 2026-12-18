@@ -20,6 +20,11 @@ exports.default = async function (context) {
   }
 
   if (platform === "darwin") {
+    const secretTool = path.join(resources,"kadai-translate-key")
+    execFileSync("xcrun",["clang","-fobjc-arc","-O2","-mmacosx-version-min=12.0",
+      "-arch","arm64","-arch","x86_64","-framework","Foundation","-framework","Security",
+      path.join(__dirname,"translate-key.m"),"-o",secretTool],{stdio:"inherit"})
+    execFileSync("codesign",["--force","--sign","-",secretTool],{stdio:"inherit"})
     const binary = path.join(resources,"kadai-window-frame")
     execFileSync("xcrun",["clang","-fobjc-arc","-O2","-mmacosx-version-min=12.0",
       "-arch","arm64","-arch","x86_64","-framework","AppKit","-framework","CoreGraphics",

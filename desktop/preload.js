@@ -6,6 +6,7 @@ const openCampus = () => ipcRenderer.send("open-campus")
 if (location.protocol === "kadai:" && location.host === "app") {
   contextBridge.exposeInMainWorld("kadaiApp", {
     openCampus,
+    openTranslation: () => ipcRenderer.send("open-translation"),
     chatBin: (action,id) => ipcRenderer.invoke("chat-bin",action,id),
     revealChat: id => ipcRenderer.invoke("chat-reveal",id),
     onProgress: fn => { ipcRenderer.on("chat-progress", (_,data) => fn(data)) },

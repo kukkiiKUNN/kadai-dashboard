@@ -331,6 +331,7 @@ function openAuth(url) {
 }
 
 async function logout() {
+  translationWindow?.close()
   stopCodex()
   // Google のクッキーと、この画面に保存していたものを消す
   await session.defaultSession.clearStorageData({ storages: ["cookies"] })
@@ -707,6 +708,35 @@ ipcMain.handle("rpc", async (e, fn, args) => {
 })
 
 ipcMain.handle("info", (e) => ({ version: app.getVersion(), os: process.platform }))
+
+// The dashboard can open the translator. Only its isolated local page
+// may request translations or update the OS credential.
+let translationWindow=null
+const {translator,credentialStore}=require("./translate")
+const translateRequest=translator(credentialStore(electron))
+ipcMain.on("open-translation",e=>{
+  if(!fromApp(e))return
+  if(translationWindow && !translationWindow.isDestroyed()){
+    if(translationWindow.isMinimized())translationWindow.restore()
+    translationWindow.show()
+    translationWindow.focus()
+    return
+  }
+  const w=new BrowserWindow({width:944,height:660,minWidth:420,minHeight:530,backgroundColor:"#111315",
+    autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,"pages/translate-preload.js"),contextIsolation:true,sandbox:true,spellcheck:false,nodeIntegration:false}})
+  translationWindow=w
+  w.on("closed",()=>{if(translationWindow===w)translationWindow=null})
+  w.webContents.setWindowOpenHandler(()=>({action:"deny"}))
+  w.webContents.on("will-navigate",ev=>ev.preventDefault())
+  w.loadFile(path.join(__dirname,"pages/translate.html"))
+})
+ipcMain.handle("translation-private",(e,op,data)=>{
+  const wc=translationWindow?.webContents
+  if(!wc || e.sender!==wc || e.senderFrame!==wc.mainFrame ||
+     e.senderFrame.url!==require("node:url").pathToFileURL(path.join(__dirname,"pages/translate.html")).href)
+    return {error:"翻訳画面から操作してください。"}
+  return translateRequest(op,data)
+})
 
 // アプリ版だけの AI（Claude Code / Codex）。ダッシュボードの画面からだけ呼べる
 const cli = require("./cli")

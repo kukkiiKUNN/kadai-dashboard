@@ -6,7 +6,7 @@ const marker = 'id="kd-study-view"'
 const {installChatCache,patchChatCache} = require("./chat-cache")
 function bundle(cache = false) {
   const css = ["assistant-view.css", "chat-activity.css", "settings-view.css"].map(read).join("\n")
-  const script = (cache ? ";("+installChatCache.toString()+")();\n" : "") + ["kd-icons.js", "assistant-view.js", "chat-activity.js", "history-tools.js", "settings-view.js"].map(read).join("\n;\n")
+  const script = (cache ? ";("+installChatCache.toString()+")();\n" : "") + ["kd-icons.js", "kit-translate.js", "assistant-view.js", "chat-activity.js", "history-tools.js", "settings-view.js"].map(read).join("\n;\n")
   return '<style ' + marker + '>' + css + '</style>\n<script>' + script.replace(/<\/script/gi, "<\\/script") + '</script>\n'
 }
 function decorate(html) {
