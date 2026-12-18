@@ -61,7 +61,7 @@ if ('scrollRestoration' in history) {
 </header>
 <section class="hero wrap" aria-label="課題ダッシュボードの紹介">
 <div class="heroCopy">
-<a class="version" href="#news"><span>NEW</span> PC版 v1.0.14 を公開しました <svg class="ico" aria-hidden="true"><use href="#right"/></svg></a>
+<a class="version" href="#news"><span>NEW</span> PC版 v1.0.15 を公開しました <svg class="ico" aria-hidden="true"><use href="#right"/></svg></a>
 <h1>今日の課題を、<br>ひと目で。</h1>
 <p>Google Classroom の課題と時間割を一覧に。<br class="wide">締切を見たら、そのまま集中タイマーを開始。</p>
 <div class="actions"><a class="primary" href="https://script.google.com/macros/s/AKfycbwBlv-cuZsGApYzr4O4fPi-zavosX8A8kkFNkeyceqooSCzylUp0ZNyP1gsEkZwr8QV/exec" target="_blank" rel="noopener noreferrer">Webアプリを開く <svg class="ico" aria-hidden="true"><use href="#ext"/></svg></a><a href="#download" class="sub"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg> アプリ版を見る</a></div>
@@ -131,6 +131,10 @@ if ('scrollRestoration' in history) {
 <section id="news" class="wrap section split">
 <div><div class="micro">RELEASE NOTES</div><h2>更新情報</h2></div>
 <div class="lines">
+<article class="reveal" id="translate"><div><time datetime="2026-12-18">2026.12.18</time><span>デスクトップ版 v1.0.15</span></div><h3>ミニツールで英語と日本語を翻訳できます</h3>
+<p>「ミニツール」から「翻訳」を開いて、さらしな（ベータ版）で英文を読んだり、日本語を英訳したりできます。日本語の訳文は「自動」「敬体」「常体」から選べます。</p>
+<a href="assets/screens/translator.png" aria-label="翻訳画面の例を拡大"><img loading="lazy" src="assets/screens/translator.png" width="960" height="640" alt="英文と敬体の日本語訳を並べた翻訳画面の例" style="display:block;width:100%;max-width:760px;height:auto;margin:20px 0 8px;border-radius:16px"></a>
+<p>1回につき5,000文字まで。ご自身のSarashina APIキーが必要です。<a href="#translator-key">キーの登録と削除について</a></p></article>
 <article class="reveal" id="ai-history"><div><time datetime="2026-12-18">2026.12.18</time><span>デスクトップ版 v1.0.14</span></div><h3>以前の解説を選んで、次の質問に引き継げます</h3>
 <p>AIアシストの「会話の引き継ぎ」で、同じチャットの質問や回答を検索できます。必要なところだけを編集し、送信前に内容を確認できます。モデルを変えて別の解き方を聞くときにも使えます。</p>
 <a href="assets/screens/ai-history.png" aria-label="会話の引き継ぎ画面の例を拡大"><img loading="lazy" src="assets/screens/ai-history.png" width="1440" height="900" alt="会話の引き継ぎで物理の解説を選ぶ例" style="display:block;width:100%;max-width:760px;height:auto;margin:20px 0 8px;border-radius:16px"></a>
@@ -181,6 +185,8 @@ if ('scrollRestoration' in history) {
 <details><summary>ベータ版でログインや音楽再生ができないときは？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>ベータ版ではGoogleログインやアプリ内でのSpotify再生ができない場合があります。ログインできないときはWebアプリを、音楽を聴くときは内蔵音楽かSpotifyの公式アプリをお試しください。</p></details>
 <details><summary>チェックを入れると提出されますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>チェックは自分の作業を記録するためのものです。提出や提出状況の確認は、課題の詳細にある「Classroomで開く」から行ってください。</p></details>
 <details><summary>スマホでも使えますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>パソコン、タブレット、スマホのブラウザに合わせて画面が変わります。課題のチェックリストは利用中の端末に保存されます。</p></details>
+<details id="translator-key"><summary>翻訳用のAPIキーはどこで設定しますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary>
+<p>PC版の「ミニツール」→「翻訳」→「APIキー設定」で登録・変更・削除できます。Macではキーチェーン、WindowsではOSの暗号化機能を使って保存します。同じOSユーザーでPCを共有する場合は、使用後に「登録を削除」を選んでください。削除しても発行元のキーは失効しません。利用条件は<a href="https://docs.sarashina.ai/api-reference/translate">Sarashinaの公式資料</a>をご確認ください。</p></details>
 <details id="ai-excerpt"><summary>古い回答を別のモデルに引き継ぐには？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary>
 <p>PC版の「会話の引き継ぎ」を開き、同じ会話から発言を選びます。合計32,000文字まで編集でき、次の質問で選んだAIに送られます。通常の直近の履歴に追加する機能です。添付本体は含みません。個人情報や他のサービスに送れない情報を除いてください。</p></details>
 <details id="ai-bin"><summary>削除した会話は元に戻せますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary>
@@ -219,7 +225,7 @@ if ('scrollRestoration' in history) {
 
 <dialog id="zoom" aria-label="画面例の拡大表示"><button class="dismiss" aria-label="閉じる"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button><img alt="アプリの画面例"></dialog>
 <dialog id="legal" aria-labelledby="legal-title"><div class="modalWrap"><button class="dismiss" aria-label="閉じる"><svg class="ico" aria-hidden="true"><use href="#close"/></svg></button>
-<h2 id="legal-title">利用規約・ライセンス・プライバシー</h2>      <p><strong>課題ダッシュボード</strong>　v1.6.2<br>2026年12月18日改定・適用（PC版の会話の引き継ぎと削除後の保管について追記）</p>
+<h2 id="legal-title">利用規約・ライセンス・プライバシー</h2>      <p><strong>課題ダッシュボード</strong>　v1.6.2<br>2026年12月18日改定・適用（PC版の会話の保管と翻訳時の送信内容について追記）</p>
       <p>企画・制作・開発・デザイン・権利者　kukkiiKUNN<br>© 2026 kukkiiKUNN. All rights reserved.</p>
       <h2>1　利用できる範囲</h2>
       <p>個人で制作した学習支援サイトです。学校やGoogleの公式サービスではありません。利用を認められた本人に限り、学習やその管理のために、提供された機能を使う非独占的な権利を無償で許諾します。利用権の譲渡や再許諾はできません。自分のメモの保存、アプリのバックアップ機能や許可された共有機能は利用できます。</p>
@@ -237,6 +243,7 @@ if ('scrollRestoration' in history) {
       <p>回答を作るため、質問と直近の会話、選択した課題の本文、資料のテキスト、リンク、PDFや画像などを選択中のAIに送ります。Google Gemini 4 Hydrogenには質問に追加した画像も送信します。PC版でClaude Code（Anthropic）やCodex（OpenAI）を選ぶと、パソコンにインストールした各ツールを通じて処理されます。各ツールのアカウント設定と利用条件をご確認ください。PC版 v1.0.11以降では、送信する課題資料のコピーをPCに残す設定は初期状態でオフです。AIの制作物の保存は別の設定です。以前の版では、読み込んだだけで課題資料が端末に保存される場合があります。送信対象から外しても保存済みのファイルは端末に残ります。個人情報、秘密、送信の許可がない教材や写真は入力しないでください。<a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener noreferrer">Googleのプライバシーポリシー</a></p>
       <p>PC版では各CLIからログイン状態と利用情報を確認し、アカウントのメールアドレスを一部伏せて表示します。ログイン・ログアウトは同じCLIを使うほかのアプリにも反映されます。アカウント別の回答数は、メールアドレスとツール名から作成したハッシュ値に紐づけてこのPCに保存します。課題ダッシュボードは各CLIのパスワードや認証トークンを保存しません。</p>
       <p>PC版でCodexの画面操作を許可すると、対象アプリに表示された情報がCodexに送られ、クリックや入力が行われる場合があります。フルアクセスを選ぶと、今回の依頼でほかのアプリにも操作範囲が広がります。OSの権限やファイルへのアクセス範囲は変更しません。</p>
+      <p>PC版の翻訳では、操作時に原文と翻訳方向、必要に応じて文体をSarashina APIに送信し、登録したキーで認証します。課題や会話履歴は自動添付しません。個人情報や機密情報は入力しないでください。キーは同じOSユーザーで共有され、ダッシュボードからログアウトしても端末に残ります。翻訳画面の「APIキー設定」から削除できます。</p>
       <p>PC版 v1.0.12以降は、質問と回答をこの端末のアプリデータ内にも会話別に保存します。JSONファイルは暗号化されず、ログアウト後も残ります。v1.0.14以降は、このPCで削除した会話を7日間ごみ箱で保管し、期限後の起動時または定期確認時に消去します。ごみ箱からすぐに完全削除することもできます。選択して引き継いだ本文は次の質問とともに選択中のAIに送ります。ほかの端末のコピーは残ります。PCから選んだ画像や文書は送信先のCLIに渡されます。会話ファイルに添付本体は含まれませんが、回答に資料の内容が含まれる場合があります。</p>
       <p>本人のチャット履歴に会話文や添付画像の枚数を保存します。管理者向けには、利用状況の確認や不正対策のため、識別コード、日時、モード、設定に応じて質問の冒頭最大60文字を記録します。不適切と判定された場合は設定にかかわらず最大300文字を記録します。短い質問は全文が含まれることがあります。</p>
       <h2>6　共有と外部サービス</h2>
