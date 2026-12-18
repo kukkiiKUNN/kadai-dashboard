@@ -2,14 +2,14 @@
   function install() {
     const by = id => document.getElementById(id)
     const messages = by("ai-msgs"), file = by("ai-file")
-    if (typeof window.aiReviewQuestion !== "function" || !window.kadaiApp || !messages || !file || typeof AI === "undefined") return
+    if (typeof window.aiReviewQuestion !== "function" || !messages || !file || typeof AI === "undefined") return
     function node(tag, text) {
       const n = document.createElement(tag)
       if (text) n.textContent = text
       return n
     }
     let active
-    window.kadaiApp.onProgress?.(e => {
+    window.kadaiApp?.onProgress?.(e => {
       if (active && e.id === active.id) active.add(e.text)
     })
     new MutationObserver(() => {
@@ -59,6 +59,7 @@
       return active
     }
 
+    if (!window.kadaiApp) return
     const cli = () => by("ai-model").value.startsWith("cli:")
     const formats = ".pdf,.txt,.md,.json,.csv,.docx,.xlsx,.pptx"
     file.multiple = true

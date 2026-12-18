@@ -276,14 +276,15 @@ function installMaterialPicker() {
     return true
   }
 
-  window.aiNeedsReview = () => !!(TASK.a || retry || AI.imgs.length)
+  window.aiNeedsReview = () => !!(TASK.a || retry || AI.imgs.length || window.kdChats?.selection())
   window.aiReviewQuestion = async () => {
     if (reviewing || activeDialog || TASK.loading || TASK.needAuth) return false
     reviewing = true
     const { a } = TASK
     const chat = AI.cur, input = byId("ai-text"), draft = input.value
+    const excerpt = window.kdChats?.selection()
     const destination = model(), account = revision(), images = AI.imgs.slice(), copy = keep()
-    const unchanged = () => !AI.busy && AI.cur === chat && TASK.a === a && !TASK.loading && !TASK.needAuth &&
+    const unchanged = () => excerpt === window.kdChats?.selection() && !AI.busy && AI.cur === chat && TASK.a === a && !TASK.loading && !TASK.needAuth &&
       !byId("ai-model").disabled && !byId("ai-model").selectedOptions[0]?.disabled &&
       destination === model() && revision() === account && input.value === draft &&
       images.length === AI.imgs.length && images.every((image, i) => image === AI.imgs[i]) && copy === keep()
@@ -297,6 +298,10 @@ function installMaterialPicker() {
         return false
       }
       const data = TASK.data
+      if (excerpt && !byId("ai-model").value.startsWith("cli:") && (window.aiTaskPack?.()?.text || "").length+excerpt.length>48900) {
+        aiToast("課題文と引き継ぎが長すぎます。引用を短くしてください")
+        return false
+      }
       const changedModel = retry?.model && retry.model !== destination
       const changedAccount = retry?.model === destination && retry.revision !== account
       const previous = changedModel ? "前回は " + retry.name + " を使用しました。" :
@@ -315,6 +320,7 @@ function installMaterialPicker() {
           if (copy) box.append(el("p", "課題文と選択したファイルを、このPCの「課題の資料」に保存します。"))
         }
         images.forEach((image,i) => row((image.file ? "ファイル" : "画像") + " · " + (image.name || String(i+1))))
+        if (excerpt) row("引き継ぎ · "+excerpt.length+"文字\n"+excerpt)
         if (draft.trim()) row(draft.trim())
       })
       if (ok && unchanged() && data === TASK.data) return true

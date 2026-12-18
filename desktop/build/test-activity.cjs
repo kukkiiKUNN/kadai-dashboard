@@ -15,7 +15,7 @@ test("Claude reports public text and tool labels only; keeps final answer separa
 
 test("refresh on launch and in background only notifies; account change still replaces the view",async()=>{
   const source = require("node:fs").readFileSync(require.resolve("../main"),"utf8")
-  const state = {showing:"app",boot:{kind:"app",user:"a",html:"1"},step(){},writeData(){},
+  const state = {compactBoot:b=>({...b,hash:b.html}),showing:"app",boot:{kind:"app",user:"a",html:"1"},step(){},writeData(){},
     server:{boot:async()=>next},uiHash:x=>x,toBar:(k,v)=>events.push([k,v]),showApp:()=>loads++}
   let loads = 0, next = {...state.boot,html:"2"}
   const events = []

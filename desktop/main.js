@@ -94,13 +94,21 @@ function uiHash(html) {
 }
 
 // google.script.run のかわりを <head> の一番はじめに入れる
+// Retain only a compressed template and small identity/hash in the main process.
+// The on-disk startup file remains backward compatible.
+function compactBoot(value) {
+  if (!value?.html) return value
+  const {html,...meta}=value
+  return {...meta,owner:account(html),hash:uiHash(html),
+    packed:require("node:zlib").deflateRawSync(html,{level:1})}
+}
 function pageHtml() {
   // アプリ用の小さな追加：スクロールバーを暗い色に（Windowsで灰色の太いバーにならないように）
   const style = "<style>::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}" +
     "::-webkit-scrollbar-thumb{background:#ffffff26;border-radius:10px;border:2px solid transparent;background-clip:content-box}" +
     "::-webkit-scrollbar-thumb:hover{background-color:#ffffff40}::-webkit-scrollbar-corner{background:transparent}</style>"
   const shim = style + "<script>" + ["shim.js", "pc-page.js"].map(name => fs.readFileSync(path.join(__dirname, name), "utf8")).join("\n;\n") + "</script>"
-  const page = boot && boot.html ? boot.html : "<!DOCTYPE html><html><head></head><body></body></html>"
+  const page = boot?.packed ? require("node:zlib").inflateRawSync(boot.packed).toString() : "<!DOCTYPE html><html><head></head><body></body></html>"
   const adapted = require("./compat").adapt(page, fs.readFileSync(path.join(__dirname, "live-panels.js"), "utf8"))
   const html = require("./page-ui").decorate(adapted)
   const head = html.match(/<head[^>]*>/i)
@@ -216,8 +224,8 @@ function refreshBoot() {
       const got = await server.boot()
       step("boot fetched " + got.kind)
       const old = boot
-      const changed = !old || old.kind !== got.kind || old.user !== got.user || uiHash(old.html) !== uiHash(got.html)
-      boot = got
+      const changed = !old || old.kind !== got.kind || old.user !== got.user || old.hash !== uiHash(got.html)
+      boot = compactBoot(got)
       writeData("boot.json", got)
       toBar("state", "ok")
       if (showing !== "app" || (old && old.user !== got.user) || got.kind !== "app") showApp()
@@ -237,7 +245,7 @@ function refreshBoot() {
         toBar("state", err.code === "OFFLINE" ? "offline" : "error")
         // 前に保存した画面があればそれを出す。なければオフラインの案内
         if (showing !== "app") {
-          if (boot && boot.html) showApp()
+          if (boot?.packed) showApp()
           else showPage("offline", err.message)
         }
       }
@@ -605,11 +613,38 @@ function fromOurPage(e) {
   return url.startsWith("file://")
 }
 
-const {account,archive} = require("./conversations")
+const {account,archive,expireTrash} = require("./conversations")
 // Late responses from a prefetch must not re-create a deleted archive.
 const historyReads = new Map()
-const historyFor = () => archive(app.getPath("userData"),account(boot?.html))
+const historyFor = () => archive(app.getPath("userData"),boot?.owner || account(boot?.html))
 const saveWarning = "会話ファイルを更新できませんでした。PCの空き容量と保存権限をご確認ください。"
+ipcMain.handle("chat-bin",async (event,action,id)=>{
+  if (!fromApp(event)) return {ok:false}
+  try {
+    const store=historyFor()
+    const list=store.trash()
+    if (action==="list") return {ok:true,list}
+    const item=list.find(c=>c.id===id)
+    if (!item) return {ok:false,msg:"保存期間を過ぎたか、すでに削除されています"}
+    if (action==="purge") {
+      const answer=await dialog.showMessageBox(win,{type:"warning",buttons:["キャンセル","このPCから完全に削除"],
+        defaultId:0,cancelId:0,message:"「"+item.name+"」をこのPCのごみ箱から完全に削除しますか？",
+        detail:"この操作は取り消せません。サーバーや他の端末に残るコピーは対象外です。"})
+      if (answer.response!==1 || !fromApp(event)) return {ok:false}
+      store.purge(id)
+      return {ok:true}
+    }
+    if (action==="restore") {
+      const result=await server.call("aiNewChat",[item.name,item.mode])
+      const data=result?.v
+      if (!result.ok || !data?.ok || !fromApp(event)) return {ok:false,msg:data?.msg || "接続と会話の上限を確認してください"}
+      if (!store.restore(id,data.id)) throw Error()
+      store.index(data.chats)
+      await store.prime(data.chats)
+      return data
+    }
+  } catch { return {ok:false,msg:"ごみ箱を処理できませんでした。接続と保存先を確認してください"} }
+})
 ipcMain.handle("chat-reveal", (event,id) => {
   if (!fromApp(event)) return false
   try {
@@ -623,7 +658,7 @@ ipcMain.handle("rpc", async (e, fn, args) => {
   const url = e.senderFrame ? e.senderFrame.url : ""
   if (!url.startsWith("kadai://app/")) return { ok: false, msg: "許可されていない呼び出しです" }
   try {
-    const local = fromApp(e) && ["aiGetChats","aiNewChat","aiGetChat","aiChat","aiCliStart","aiDelChat"].includes(fn)
+    const local = fromApp(e) && ["aiGetChats","aiRename","aiSetMode","aiNewChat","uxRestoreDeleted","aiGetChat","aiChat","aiCliStart","aiDelChat"].includes(fn)
     const store = local && historyFor()
     let key
     if (store && fn === "aiGetChat") {
@@ -633,7 +668,15 @@ ipcMain.handle("rpc", async (e, fn, args) => {
     if (key) historyReads.set(key,token)
     let response
     try {
+      if (store && fn === "aiChat") args[6] = crypto.randomUUID()
+      // Preserve remote-only conversations even when deleted before warming.
+      if (store && fn==="aiDelChat" && !fs.existsSync(store.file(args[0]))) {
+        const fresh=await server.call("aiGetChat",[args[0]])
+        if (!fresh.ok || !fresh.v?.ok || !fromApp(e)) return {ok:false,msg:"履歴を保存できないため削除を保留しました"}
+        store.sync(args[0],fresh.v.msgs)
+      }
       response = await server.call(String(fn), Array.isArray(args) ? args : [])
+      if (store && !fromApp(e)) return {ok:false,msg:"アカウントが切り替わりました"}
       if (key && historyReads.get(key)!==token) return {ok:false,msg:"会話が変更されました"}
     } finally {
       if (key && historyReads.get(key)===token) historyReads.delete(key)
@@ -646,17 +689,34 @@ ipcMain.handle("rpc", async (e, fn, args) => {
         if (fn === "aiGetChats" && Array.isArray(value.chats)) await store.prime(value.chats)
         if (fn === "aiDelChat") {
           historyReads.delete(store.file(id))
-          store.remove(id)
+          store.recycle(id)
         }
+        if (fn === "uxRestoreDeleted" && id==="chat" && value.id) store.restore(value.id)
+        if (Array.isArray(value.chats)) store.index(value.chats)
         if (fn === "aiGetChat") value.msgs = store.sync(id, value.msgs)
         if (fn === "aiCliStart") value.past = store.sync(id, value.past || []).slice(-8).map(m=>({r:m.r,t:m.t.slice(0,10000)}))
-        if (fn === "aiChat") store.append(id,"Gemini",String(args[1] || (args[2]?.length ? "画像を添付" : "")),value.text)
+        if (fn === "aiChat" && value.synced===false) value.localWarning="サーバーの履歴を更新できませんでした。PCの会話ファイルをご確認ください"
+        if (fn === "aiChat") store.append(id,"Gemini",String(args[1] || (args[2]?.length ? "画像を添付" : "")),value.text,args[6])
       } catch { value.localWarning = saveWarning }
     }
     return response
   } catch (err) {
     if (err.code === "LOGIN") openLogin()
-    if (err.code === "OFFLINE") toBar("state", "offline")
+    if (err.code === "OFFLINE") {
+      toBar("state","offline")
+      if (fromApp(e) && (fn==="aiGetChats" || fn==="aiGetChat")) {
+        try {
+          const store=historyFor(), chats=store.index()
+          if (fn==="aiGetChats" && chats.length) {
+            await store.prime(chats)
+            for (const chat of chats) chat.offline=true
+            return {ok:true,v:{ok:true,offline:true,chats,max:chats.length}}
+          }
+          if (fn==="aiGetChat" && chats.some(c=>c.id===args[0]) && fs.existsSync(store.file(args[0])))
+            return {ok:true,v:{ok:true,offline:true,msgs:store.load(args[0])}}
+        } catch {}
+      }
+    }
     return { ok: false, code: err.code || "ERR", msg: err.message }
   }
 })
@@ -774,7 +834,8 @@ ipcMain.handle("cli-ask", async (e, req, screenMode) => {
       return cli.ask(req, workDir, access, exe)
     })
     if (result?.ok && req.chat) {
-      try { store.append(req.chat,req.tool === "codex" ? "Codex" : "Claude Code",req.question,result.text) }
+      result.turnId=crypto.randomUUID()
+      try { store.append(req.chat,req.tool === "codex" ? "Codex" : "Claude Code",req.question,result.text,result.turnId) }
       catch { result.localWarning = saveWarning }
     }
     return result
@@ -890,7 +951,10 @@ app.whenReady().then(async () => {
   makeWindow()
   step("window ok")
 
-  boot = readData("boot.json")
+  boot = compactBoot(readData("boot.json"))
+  const sweep=()=>expireTrash(app.getPath("userData")).catch(()=>{})
+  sweep()
+  setInterval(sweep,3600000).unref()
   if (boot && boot.token) server.setToken(boot.token)
   showPage("loading")
 
@@ -905,7 +969,7 @@ app.whenReady().then(async () => {
     }
   }
 
-  if (boot && boot.html) showApp()
+  if (boot?.packed) showApp()
   step("boot start")
   refreshBoot().then((ok) => step("boot done " + ok))
 

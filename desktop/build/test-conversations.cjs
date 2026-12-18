@@ -112,3 +112,51 @@ test("rolling server window across local-only turns stays idempotent and preserv
   const another=[turn(9)[0],{r:"a",t:"別解"}]
   assert.deepEqual(merge(result,remote.concat(another)),result.concat(another))
 })
+
+test("seven-day archive, copy restore, immediate purge, and account boundary",async t=>{
+ const root=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"kadai-trash-"))
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+ const owner="a".repeat(64), s=archive(root,owner)
+ s.index([{id:"1",name:"長文",mode:"normal"}])
+ const answer="長".repeat(30000)
+ s.append("1","Claude Code","q",answer)
+ const rows=s.load("1")
+ assert.notEqual(rows[0].mid,rows[1].mid)
+ s.recycle("1")
+ assert.equal(s.trash()[0].name,"長文")
+ assert.equal(archive(root,"b".repeat(64)).trash().length,0)
+ assert(s.restore("1","2"))
+ assert.deepEqual(s.load("2"),rows)
+ assert.equal(s.trash().length,0)
+ s.recycle("2")
+ s.purge("2")
+ assert.equal(s.restore("2"),false)
+ s.append("1","Codex","q","A")
+ s.recycle("1")
+ const old=new Date(Date.now()-8*86400000)
+ fs.utimesSync(s.file("1")+".trash",old,old)
+ await require("../conversations").expireTrash(root)
+ assert.equal(fs.existsSync(s.file("1")+".trash"),false)
+})
+
+test("different message IDs preserve identical turns, same IDs remain idempotent",t=>{
+ const root=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"kadai-id-"))
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+ const store=archive(root,"id")
+ const uuid=require("node:crypto").randomUUID
+ const a=uuid(),b=uuid()
+ store.append("1","Gemini","Q","A",a)
+ store.append("1","Gemini","Q","A",a)
+ const remote=[{r:"u",t:"Q",mid:b+":u"},{r:"a",t:"A",mid:b+":a"}]
+ assert.equal(store.sync("1",remote).length,4)
+ assert.equal(store.sync("1",remote).length,4)
+})
+test("versioned Web slot installs exactly one desktop bundle independent of source formatting",()=>{
+ const {decorate}=require("../page-ui")
+ const html='prefix<template id="kd-app-v1"></template>placeholder<template id="kd-app-end"></template>suffix'
+ const result=decorate(html)
+ assert(result.startsWith('prefix')&&result.endsWith('suffix'))
+ assert(!result.includes('>placeholder<'))
+ assert(result.includes("function installChatCache"))
+ assert.equal(decorate(result),result)
+})
