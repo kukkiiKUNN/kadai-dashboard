@@ -120,12 +120,17 @@ async function ask(req, workDir, access, verifiedExe) {
       prompt = "今回の資料の場所は " + folder + " です。この中の " + JSON.stringify(names) + " だけを参照し、以前の資料は参照しないでください。\n" + prompt
     }
 
+    if (access && tool === "codex") {
+      access.images = names.flatMap((n,i) => files[i].image && /\.jpg$/i.test(n) ? [path.join(inDir,n)] : [])
+    }
+    if (names.length) access?.progress?.(names.length + "件の資料を準備しました")
+    access?.progress?.((tool === "codex" ? "Codex" : "Claude Code") + " の応答を待っています")
     const before = workDir ? snapshot(workDir) : null
     const res = tool === "codex"
       ? await require("./codex").runCodex(exe, dir, prompt, !!workDir,
           { ...process.env, PATH: await getPath(), NO_COLOR: "1" }, access)
-      : await run(exe, ["-p", "--output-format", "text", "--allowedTools",
-          workDir ? "Read,Glob,Grep,Write,Edit" : "Read,Glob,Grep"], dir, prompt)
+      : await run(exe, ["-p", "--output-format", "stream-json", "--verbose", "--allowedTools",
+          workDir ? "Read,Glob,Grep,Write,Edit" : "Read,Glob,Grep"], dir, prompt, access?.progress)
     if (res.msg) return { ok: false, msg: res.msg }
     let text = res.out
     text = String(text || "").trim()
@@ -156,19 +161,33 @@ async function ask(req, workDir, access, verifiedExe) {
   }
 }
 
-function run(exe, args, cwd, input) {
-  return new Promise(async (done) => {
-    const env = { ...process.env, PATH: await getPath(), NO_COLOR: "1" }
+function claudeLine(line, progress) {
+  let event
+  try { event = JSON.parse(line) } catch { return }
+  if (event.type === "result") return event.is_error ? {msg:"Claude Code が処理を完了できませんでした。利用状況を確認してください。"} : {out:String(event.result || "")}
+  if (event.type !== "assistant") return
+  for (const block of event.message?.content || []) {
+    if (block.type === "tool_use") progress?.(({Read:"資料を読み取り中",Glob:"ファイルを検索中",Grep:"本文を検索中",Write:"ファイルを作成中",Edit:"ファイルを編集中"})[block.name] || "ツールを使用中")
+    if (block.type === "text" && block.text) progress?.(block.text.slice(0,300))
+  }
+}
+
+async function run(exe, args, cwd, input, progress) {
+  const env = { ...process.env, PATH: await getPath(), NO_COLOR: "1" }
+  return new Promise((done) => {
     const child = spawn(exe, args, { cwd, env, shell: IS_WIN && /\.cmd$/i.test(exe), windowsHide: true })
     let out = "", err = "", timeout = false
     const timer = setTimeout(() => { timeout = true; child.kill() }, TIME_LIMIT)
-    child.stdout.setEncoding("utf8").on("data", (d) => { if (out.length < 400000) out += d })
+    let result
+    require("node:readline").createInterface({input:child.stdout}).on("line", line => {
+      result = claudeLine(line, progress) || result
+    })
     child.stderr.setEncoding("utf8").on("data", (d) => { if (err.length < 20000) err += d })
     child.on("error", (e) => { clearTimeout(timer); done({ out, err: String(e.message), timeout, code: -1 }) })
-    child.on("close", (code) => { clearTimeout(timer); done({ out, err, timeout, code }) })
+    child.on("close", (code) => { clearTimeout(timer); done({ out, err, timeout, code, ...result }) })
     child.stdin.on("error", () => {})
     child.stdin.end(input)
   })
 }
 
-module.exports = { findOne, getPath, ask }
+module.exports = { findOne, getPath, ask, claudeLine }

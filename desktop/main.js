@@ -21,10 +21,8 @@ let loginWin = null
 let boot = null // サーバーからもらった { kind, html, token, user }
 let showing = "" // いま出している画面 "app" / "welcome" / "loading" / "offline"
 let quitting = false
-let startedAt = Date.now()
 let newUi = false // 画面の新しい版が届いているか
 let lastBootAt = 0 // サーバーに画面を確かめにいった時間
-let awayTimer = null
 let update = null // 新しいアプリのバージョン情報
 let updating = false
 
@@ -147,13 +145,8 @@ function makeWindow() {
   win.on("unmaximize", fit)
   win.on("enter-full-screen", fit)
   win.on("leave-full-screen", fit)
-  // 使っていない間に新しい画面が届いていたら、自動で入れかえる
-  win.on("blur", applyWhenAway)
-  win.on("minimize", applyWhenAway)
-  win.on("hide", applyWhenAway)
   // アプリに戻ってきた時、前に確かめてから5分以上たっていたら、新しい画面がないか確かめる
   win.on("focus", () => {
-    clearTimeout(awayTimer)
     if (!updating && Date.now() - lastBootAt > 5 * 60 * 1000) refreshBoot()
   })
 
@@ -211,33 +204,6 @@ function showApp() {
   setTimeout(updateBadge, 9000)
 }
 
-// ---------- 新しい画面を自動で入れる ----------
-// 本番の画面が新しくなっていたら、アプリを使っていない時(ほかのアプリを見ている・最小化)が
-// 30秒続いたところで、そのまま新しい画面にする。
-// ただし、音が鳴っている・文字を打ちかけ・何かの画面を開いている時は入れかえない (上のバーで知らせるだけ)
-function applyWhenAway() {
-  clearTimeout(awayTimer)
-  if (!newUi || !win || win.isDestroyed() || currentCodex) return
-  if (win.isFocused() && win.isVisible() && !win.isMinimized()) return // 使っている途中
-  awayTimer = setTimeout(async () => {
-    if (currentCodex || !newUi || !win || win.isDestroyed() || win.isFocused() || showing !== "app" || !view) return
-    if (view.webContents.isCurrentlyAudible()) { awayTimer = setTimeout(applyWhenAway, 60000); return } // 音楽中はあとで
-    let busy = true
-    try {
-      busy = await view.webContents.executeJavaScript(`(() => {
-        const a = document.activeElement
-        const typing = !!(a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && /^(text|search|email|url|number)?$/.test(a.type)) || a.isContentEditable) && (a.value || a.textContent || "").trim())
-        const open = !!document.querySelector("dialog[open], .overlay.show, #mg-tour:not([hidden]), #cred-overlay.show")
-        const timer = !!document.querySelector(".mg-float:not([hidden])")
-        return typing || open || timer
-      })()`, true)
-    } catch (e) { busy = true }
-    if (busy) { awayTimer = setTimeout(applyWhenAway, 60000); return }
-    step("new ui applied while away")
-    showApp()
-  }, 30000)
-}
-
 // ---------- サーバーから画面をもらう ----------
 let booting = null
 function refreshBoot() {
@@ -256,13 +222,9 @@ function refreshBoot() {
       toBar("state", "ok")
       if (showing !== "app" || (old && old.user !== got.user) || got.kind !== "app") showApp()
       else if (changed) {
-        // 起動してすぐなら、そのまま新しい画面にする。使っている途中なら上のバーで知らせる
-        if (Date.now() - startedAt < 20000) showApp()
-        else {
-          newUi = true
-          toBar("newui", true)
-          applyWhenAway() // アプリを使っていなければ、少ししたら自動で入れかえる
-        }
+        // Keep the current renderer (including background AI jobs) until explicit reload or next launch.
+        newUi = true
+        toBar("newui", true)
       }
       return true
     } catch (err) {
@@ -468,8 +430,16 @@ function rightMenu(wc, p) {
 // 再読み込み：shift付きならサーバーから画面をもらい直してから
 async function reloadApp(fresh) {
   if (showing !== "app") return refreshBoot()
+  if (!view) return
+  const busy = await view.webContents.executeJavaScript(
+    'Boolean((typeof AI !== "undefined" && AI.busy) || document.querySelector(".kd-run:not(.finished)"))'
+  ).catch(() => true)
+  if (busy || currentCodex) {
+    dialog.showMessageBox(win, {message:"AIの回答が終わってから再読み込みしてください。"})
+    return
+  }
   if (fresh || newUi) {
-    if (fresh) await refreshBoot()
+    if (fresh) { await refreshBoot(); return reloadApp(false) }
     showApp()
   } else if (view) {
     view.webContents.reload()
@@ -635,11 +605,36 @@ function fromOurPage(e) {
   return url.startsWith("file://")
 }
 
+const {account,archive} = require("./conversations")
+const historyFor = () => archive(app.getPath("userData"),account(boot?.html))
+const saveWarning = "会話ファイルを更新できませんでした。PCの空き容量と保存権限をご確認ください。"
+ipcMain.handle("chat-reveal", (event,id) => {
+  if (!fromApp(event)) return false
+  try {
+    const file = historyFor().file(id)
+    if (!fs.existsSync(file)) return false
+    shell.showItemInFolder(file)
+    return true
+  } catch { return false }
+})
 ipcMain.handle("rpc", async (e, fn, args) => {
   const url = e.senderFrame ? e.senderFrame.url : ""
   if (!url.startsWith("kadai://app/")) return { ok: false, msg: "許可されていない呼び出しです" }
   try {
-    return await server.call(String(fn), Array.isArray(args) ? args : [])
+    const local = fromApp(e) && ["aiGetChat","aiChat","aiCliStart","aiDelChat"].includes(fn)
+    const store = local && historyFor()
+    const response = await server.call(String(fn), Array.isArray(args) ? args : [])
+    const value = response?.v
+    if (store && response.ok && value?.ok) {
+      const id = args[0]
+      try {
+        if (fn === "aiDelChat") store.remove(id)
+        if (fn === "aiGetChat") value.msgs = store.sync(id, value.msgs)
+        if (fn === "aiCliStart") value.past = store.sync(id, value.past || []).slice(-8).map(m=>({r:m.r,t:m.t.slice(0,10000)}))
+        if (fn === "aiChat") store.append(id,"Gemini",String(args[1] || (args[2]?.length ? "画像を添付" : "")),value.text)
+      } catch { value.localWarning = saveWarning }
+    }
+    return response
   } catch (err) {
     if (err.code === "LOGIN") openLogin()
     if (err.code === "OFFLINE") toBar("state", "offline")
@@ -737,7 +732,8 @@ ipcMain.handle("cli-ask", async (e, req, screenMode) => {
   }
   try {
     // Check the actual CLI again before creating any files or starting inference.
-    return await accounts.withAccount(req?.tool, exe => {
+    const store = historyFor()
+    const result = await accounts.withAccount(req?.tool, exe => {
       if (!fromApp(e) || controller?.signal.aborted) return {ok:false, msg:"依頼を中止しました。"}
       let workDir = null
       if (req.work) {
@@ -745,14 +741,29 @@ ipcMain.handle("cli-ask", async (e, req, screenMode) => {
         fs.mkdirSync(workDir, { recursive: true })
       }
       const mode = ["ask", "full"].includes(screenMode) ? screenMode : "off"
-      return cli.ask(req, workDir, controller && accessFor(e, controller, mode), exe)
+      const access = controller ? accessFor(e,controller,mode) : {}
+      const overlay = access.activity
+      access.progress = text => {
+        if (fromApp(e) && typeof text === "string") toView("chat-progress",{id:req.runId,text:text.slice(0,360)})
+      }
+      if (overlay) access.activity = event => {
+        overlay(event)
+        if (event.kind === "end") access.progress(event.failed ? "操作を完了できませんでした" : "操作が完了しました")
+        else if (event.name) access.progress(event.name + " · " +
+          (event.kind === "pending" ? "操作の許可待ち" : event.kind === "denied" ? "操作を拒否しました" : event.detail || "操作中"))
+      }
+      return cli.ask(req, workDir, access, exe)
     })
+    if (result?.ok && req.chat) {
+      try { store.append(req.chat,req.tool === "codex" ? "Codex" : "Claude Code",req.question,result.text) }
+      catch { result.localWarning = saveWarning }
+    }
+    return result
   } catch (err) { return { ok: false, msg: "うまく動かなかったよ：" + err.message } }
   finally {
     if (controller && controller === currentCodex) {
       controller.abort()
       currentCodex = null
-      applyWhenAway()
     }
   }
 })
@@ -808,7 +819,7 @@ ipcMain.on("shell", (e, what) => {
   if (what === "retry") refreshBoot()
   if (what === "reload") reloadApp(false)
   if (what === "fresh") reloadApp(true)
-  if (what === "newui") showApp()
+  if (what === "newui") reloadApp(false)
   if (what === "update") startUpdate()
 })
 

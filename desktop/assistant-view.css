@@ -75,7 +75,7 @@ body.mg-on #view-aichat #ai-wrap[data-kd] #ai-main .ai-msg.u .bub{background:#24
 #view-aichat #ai-wrap[data-kd] #ai-tools :is(#ai-send,#ai-plus){display:grid;place-items:center;flex:none;min-width:35px;width:35px;height:35px;padding:0!important;border:1px solid #ffffff26!important;background:none!important;color:#e3e5e7!important;border-radius:50%;cursor:pointer}
 #view-aichat #ai-wrap[data-kd] #ai-tools #ai-send{background:var(--mint)!important;color:#17372e!important;width:39px;height:39px;border:0!important;margin-left:auto;order:10}
 #view-aichat #ai-wrap[data-kd] #ai-tools #ai-send:disabled{opacity:.42;cursor:default}
-#view-aichat #ai-wrap[data-kd] #ai-main.is-cli #ai-input-area:not(:has(#ai-task.show)) #ai-plus{display:none}
+
 #view-aichat #ai-wrap[data-kd] #ai-provider{flex:0 1 auto;min-width:0}
 #view-aichat #ai-wrap[data-kd] #ai-tools #ai-head-mode{color:#dfe3e6!important;min-height:34px;background:transparent!important;border:none!important;font-size:13px;white-space:nowrap;gap:8px;padding:4px 6px!important}
 #view-aichat #ai-wrap[data-kd] #ai-note{text-align:center;color:#a4aeb9!important;font-size:11px!important;line-height:1.55;margin:9px 0 0}

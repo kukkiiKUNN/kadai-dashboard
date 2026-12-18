@@ -97,7 +97,7 @@ jobs:
         run: node build/test-dependencies.cjs
 
       - name: Codexの画面操作の許可と停止をテスト
-        run: node --test build/test-codex.cjs build/test-operation.cjs build/test-accounts.cjs build/test-ai-safety.cjs build/test-inputs.cjs build/test-updater.cjs
+        run: node --test build/test-codex.cjs build/test-operation.cjs build/test-accounts.cjs build/test-ai-safety.cjs build/test-inputs.cjs build/test-updater.cjs build/test-conversations.cjs build/test-activity.cjs
 
       - name: Electron（castLabs版）の本体を入れる
         run: node node_modules/electron/install.js

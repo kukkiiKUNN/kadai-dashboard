@@ -314,7 +314,7 @@ function installMaterialPicker() {
           data.files.forEach(f => row(label(f)))
           if (copy) box.append(el("p", "課題文と選択したファイルを、このPCの「課題の資料」に保存します。"))
         }
-        if (images.length) row("入力欄の画像 " + images.length + " 枚")
+        images.forEach((image,i) => row((image.file ? "ファイル" : "画像") + " · " + (image.name || String(i+1))))
         if (draft.trim()) row(draft.trim())
       })
       if (ok && unchanged() && data === TASK.data) return true
@@ -338,7 +338,7 @@ function aiRetry(question) {
   }
   if (window.aiRestoreContext && !window.aiRestoreContext(question.context)) return
   input.value = question.text
-  AI.imgs = (question.imgs || []).map(img => ({ ...img, url: "data:" + img.mime + ";base64," + img.data }))
+  AI.imgs = (question.imgs || []).map(img => img.file || img.url ? img : ({ ...img, url: "data:" + img.mime + ";base64," + img.data }))
   aiRenderImgs()
   input.dispatchEvent(new Event("input", { bubbles: true }))
   input.focus()
@@ -397,12 +397,31 @@ function applySafety(html) {
     change("  function cliSend(tool) {", "  async function cliSend(tool) {")
     const startCli = "    AI.busy = true\n    const chat = AI.cur"
     change(startCli, "    " + review + "\n" + startCli)
-    change("    AI.last = { text: text, imgs: [] }", "    const sentQuestion = AI.last = { text, imgs: [], context: window.aiReviewSnapshot() }")
+    change('    const text = input.value.trim()\n    if (AI.imgs.length) { toast("Claude / Codex では、画像は今のところ送れないよ"); return }',
+      '    const text = input.value.trim() || (AI.imgs.length ? "添付資料を確認してください。" : "")')
+    change("    aiBubble(\"u\", text)\n    input.value", '    const uploads = AI.imgs.slice()\n    aiBubble("u", text, uploads.filter(f=>!f.file).map(f=>f.url))\n    input.value')
+    change("    AI.last = { text: text, imgs: [] }", "    const sentQuestion = AI.last = { text, imgs: uploads, context: window.aiReviewSnapshot() }\n    aiClearImg()")
+
+    change('    const timer = setInterval(() => { status.textContent = CLI_NAME[tool]', '    const trace = window.kdTrace?.(wait,CLI_NAME[tool],chat,uploads.length + (material?.files.length || 0))\n    let finished = false\n    const timer = setTimeout(() => end("会話の準備が時間切れになりました"),45000)\n', '    const end = (msg, reply) => {')
+    change("      clearInterval(timer)\n      wait.remove()", "      if (finished) return\n      finished = true\n      clearTimeout(timer)\n      trace?.finish(!msg)\n      if (!trace) wait.remove()")
+    change('        let prompt = r.sys +', '        if (finished) return\n        clearTimeout(timer)\n        trace?.add("会話履歴を確認しました")\n        let prompt = r.sys +')
+    change('        CLI.ask({ tool: tool, prompt: prompt, files: files, work: work })',
+      '        for (const f of uploads) files.push({name:f.name,data:f.data,image:!f.file})\n        trace?.add("PCで " + CLI_NAME[tool] + " を起動しています")\n        CLI.ask({ tool, prompt, files, work, chat, question:text, runId:trace?.id })')
+    change('          const bub = end(null, res.text)', '          if (res.localWarning) aiToast(res.localWarning)\n          const bub = end(null, res.text)')
+    change('          }).aiCliSave(chat, text, res.text, CLI_NAME[tool])', '            if (!s?.ok) aiToast("会話をサーバーに同期できませんでした")\n          }).withFailureHandler(()=>aiToast("会話をサーバーに同期できませんでした")).aiCliSave(chat, text, res.text, CLI_NAME[tool])')
     change('if (msg) { aiBubble("a", "⚠️ " + msg); return }',
       'if (msg) { uxRetry(aiBubble("a", "⚠️ " + msg), () => aiRetry(sentQuestion), "入力を戻す"); return }')
   }
   if (core) {
-    change("function aiSend() {", "async function aiSend() {")
+    change('  $("#ai-plus").disabled = cli;', '  $("#ai-plus").disabled = false;')
+    change('cli ? "画像の追加はGeminiで利用できます"', 'cli ? "画像・ファイルを追加"')
+    change("質問を入力してください。画像はGeminiで使えます。","画像やPDFも追加して質問できます。")
+    change('aiBubble(m.r === "u" ? "u" : "a", m.t)', 'aiBubble(m.r === "u" ? "u" : "a", m.t, null, false, false, m.model)')
+    change("function aiSend() {", 'async function aiSend() {\n  if (AI.imgs.some(f=>f.file)) { aiToast("ファイルを外すか、Codex・Claude Code に切り替えてください"); return; }')
+    change('  if (AI.busy || !AI.cur) return;\n  $("#ai-text").value = "さっきの続きを', '  if (AI.busy || !AI.cur) return;\n  if (AI.imgs.length || $("#ai-text").value.trim()) return aiToast("下書きを残すため、入力欄を空にしてください");\n  $("#ai-text").value = "さっきの続きを')
+    change('  const started=Date.now();const status=document.createElement("div");status.className="ux-note";status.setAttribute("role","status");typ.querySelector(".bub").appendChild(status);status.textContent="送信しました・回答を待っています";', '  const trace = window.kdTrace?.(typ,"Gemini",sentChat,imgs.length+(window.AITASK?.data?.files.length || 0));')
+    change('  const statusTimer=setInterval(()=>{const sec=Math.floor((Date.now()-started)/1000);status.textContent=(sec<20?"回答を待っています":"少し時間がかかっています")+" · "+sec+"秒";},1000);','  const statusTimer = null;')
+    change('    typ.remove();\n    if (r.use)', '    trace?.finish(!!r.ok); if(!trace) typ.remove();\n    if (r.use)')
     const startGemini = "  AI.busy = true;\n  aiCloseOptions();"
     change(startGemini, "  " + review + "\n" + startGemini)
     change("const sentQuestion = AI.last = { text: text, imgs: imgs };",

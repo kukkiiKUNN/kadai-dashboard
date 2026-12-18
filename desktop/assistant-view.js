@@ -75,6 +75,9 @@
     head.prepend(homeTop, toggle, title)
     const gear = control("設定", "settings", () => settings(), true)
     gear.classList.add("kd-gear")
+    if (window.kadaiApp?.revealChat) head.append(control("会話ファイルを表示", "folder-open", async () => {
+      if (!AI.cur || !await window.kadaiApp.revealChat(AI.cur)) aiToast("保存された会話はまだありません")
+    }))
     head.append(gear)
     id("ai-rename").innerHTML = icon("pencil", 15)
     id("ai-cards-btn").innerHTML = icon("layers", 18)
@@ -192,7 +195,7 @@
         dialog.close()
         window.aiPickTaskMaterials()
       }, true))
-      if (!id("ai-main").classList.contains("is-cli")) dialog.append(control("画像を追加", "plus", () => {
+      dialog.append(control(id("ai-main").classList.contains("is-cli") ? "画像・ファイルを追加" : "画像を追加", "plus", () => {
         dialog.close()
         id("ai-file").click()
       }, true))
@@ -225,8 +228,8 @@
       const actions = message.querySelector(".ai-acts")
       if (who === "u") {
         const task = window.AITASK
-        const files = task?.data?.files
-        if (AI.busy && task?.a && Array.isArray(files) && files.length && !id("ai-msgs").querySelector(".ai-typing")) {
+        const files = [...(task?.data?.files || []), ...AI.imgs.filter(f=>f.file)]
+        if (AI.busy && files.length && !id("ai-msgs").querySelector(".ai-typing,.kd-run:not(.finished)")) {
           const info = element("div", "kd-files", files.map(f => f.name || f.title || "添付資料").join("、"))
           info.insertAdjacentHTML("afterbegin", icon("paperclip", 14))
           message.prepend(info)
@@ -237,7 +240,7 @@
         const model = id("ai-model").value
         const provider = model === "cli:claude" ? "Claude Code" : model === "cli:codex" ? "Codex" : "Gemini"
         label.innerHTML = icon("sparkles", 19)
-        label.append(element("strong", "", live ? provider : "AIアシスト"))
+        label.append(element("strong", "", live ? provider : arguments[5] || "AIアシスト"))
         if (live && mode.textContent) label.append(element("span", "", mode.textContent))
         message.querySelector(".bub").prepend(label)
         for (const [selector, name] of [[".cp", "copy"], [".rt", "refresh-cw"], [".cd", "layers"]]) {

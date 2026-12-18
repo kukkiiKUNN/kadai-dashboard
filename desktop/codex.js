@@ -155,6 +155,13 @@ function runCodex(exe, cwd, prompt, writable, env, access, launch = spawn) {
         (method === "item/started" || method === "item/completed")
       ) {
         events.item(method, q.item)
+        if (method === "item/completed" && q.item?.type === "agentMessage" && q.item.phase === "commentary")
+          access.progress?.(String(q.item.text || "").trim())
+        if (method === "item/started") {
+          const label = new Map([["commandExecution","コマンドを実行中"],["fileChange","ファイルを編集中"],
+            ["webSearch","ウェブを検索中"],["mcpToolCall","ツールを使用中"],["imageView","画像を確認中"]]).get(q.item?.type)
+          if (label) access.progress?.(label)
+        }
       }
       if (method && id != null) {
         queue = queue.then(() => request(msg)).catch(fail)
@@ -178,7 +185,7 @@ function runCodex(exe, cwd, prompt, writable, env, access, launch = spawn) {
       } else if (id === 2) {
         thread = result?.thread?.id
         if (!thread) return fail()
-        call(3, "turn/start", { threadId: thread, input: [{ type: "text", text: prompt, text_elements: [] }] })
+        call(3, "turn/start", { threadId: thread, input: [{ type: "text", text: prompt, text_elements: [] }, ...(access.images || []).map(path=>({type:"localImage",path}))] })
       } else if (id === 3 || (method === "turn/started" && q?.threadId === thread)) {
         const tid = (id === 3 ? result : q)?.turn?.id
         if (!tid || (turn && tid !== turn)) return fail()

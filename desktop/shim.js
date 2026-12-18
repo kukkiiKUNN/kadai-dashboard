@@ -13,6 +13,7 @@
           var args = JSON.parse(JSON.stringify(Array.prototype.slice.call(arguments)))
           window.kadaiApp.call(name, args).then(function (r) {
             if (r && r.ok) {
+              if (r.v?.localWarning) window.aiToast?.(r.v.localWarning)
               if (onOk) onOk(r.v, userObj)
               return
             }

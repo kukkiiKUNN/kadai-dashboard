@@ -307,8 +307,9 @@ window.addEventListener(
         text = draft.value,
         chat = AI.cur,
         task = window.AITASK?.data
+      const attachments = AI.imgs.slice()
       const previous = states[tool]
-      if (!text.trim()) return
+      if (!text.trim() && !AI.imgs.length) return
       checking = true
       byId("ai-send").disabled = true
       byId("ai-note").textContent = "ログイン状態を確認しています…"
@@ -321,7 +322,7 @@ window.addEventListener(
       if (
         select.value !== "cli:" + tool ||
         AI.cur !== chat ||
-        draft.value !== text ||
+        draft.value !== text || attachments.length !== AI.imgs.length || attachments.some((a,i)=>a !== AI.imgs[i]) ||
         task !== window.AITASK?.data ||
         AI.busy
       )

@@ -4,8 +4,8 @@ const path = require("node:path")
 const read = name => fs.readFileSync(path.join(__dirname, name), "utf8")
 const marker = 'id="kd-study-view"'
 function bundle() {
-  const css = ["assistant-view.css", "settings-view.css"].map(read).join("\n")
-  const script = ["kd-icons.js", "assistant-view.js", "settings-view.js"].map(read).join("\n;\n")
+  const css = ["assistant-view.css", "chat-activity.css", "settings-view.css"].map(read).join("\n")
+  const script = ["kd-icons.js", "assistant-view.js", "chat-activity.js", "settings-view.js"].map(read).join("\n;\n")
   return '<style ' + marker + '>' + css + '</style>\n<script>' + script.replace(/<\/script/gi, "<\\/script") + '</script>\n'
 }
 function decorate(html) {

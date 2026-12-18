@@ -6,6 +6,8 @@ const openCampus = () => ipcRenderer.send("open-campus")
 if (location.protocol === "kadai:" && location.host === "app") {
   contextBridge.exposeInMainWorld("kadaiApp", {
     openCampus,
+    revealChat: id => ipcRenderer.invoke("chat-reveal",id),
+    onProgress: fn => { ipcRenderer.on("chat-progress", (_,data) => fn(data)) },
     call: (fn, args) => ipcRenderer.invoke("rpc", fn, args),
     // Googleの権限を足す画面をアプリの中で開く。終わったら onAuthDone が呼ばれる
     openAuth: (url) => ipcRenderer.send("open-auth", url),

@@ -1,7 +1,7 @@
 {
   "name": "kadai-dashboard",
   "productName": "課題ダッシュボード",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "description": "課題ダッシュボードのデスクトップアプリ（Windows / Mac）",
   "author": "Cookie",
   "main": "main.js",
@@ -42,6 +42,9 @@
       "settings-view.css",
       "update-transfer.js",
       "cli.js",
+      "conversations.js",
+      "chat-activity.js",
+      "chat-activity.css",
       "codex.js",
       "operation-events.js",
       "operation.js",
