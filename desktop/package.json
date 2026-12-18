@@ -35,6 +35,7 @@
       "pc-page.js",
       "ai-safety.js",
       "page-ui.js",
+      "page-render.js",
       "kd-icons.js",
       "assistant-view.js",
       "assistant-view.css",

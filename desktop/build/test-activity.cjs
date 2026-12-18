@@ -29,3 +29,11 @@ test("refresh on launch and in background only notifies; account change still re
   await state.refreshBoot()
   assert.equal(loads,1)
 })
+
+test("render the same offline page from a compressed template in an isolated worker",async()=>{
+  const {renderPage,pageHtml}=require("../page-render")
+  const packed=require("node:zlib").deflateRawSync('<html><head></head><body><div id="ai-wrap">テスト</div></body></html>')
+  const result=await renderPage(packed)
+  assert.ok(result instanceof Uint8Array)
+  assert.equal(Buffer.from(result).toString("utf8"),pageHtml(packed))
+})

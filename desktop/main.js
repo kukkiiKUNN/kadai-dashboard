@@ -102,21 +102,6 @@ function compactBoot(value) {
   return {...meta,owner:account(html),hash:uiHash(html),
     packed:require("node:zlib").deflateRawSync(html,{level:1})}
 }
-function pageHtml() {
-  // アプリ用の小さな追加：スクロールバーを暗い色に（Windowsで灰色の太いバーにならないように）
-  const style = "<style>::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}" +
-    "::-webkit-scrollbar-thumb{background:#ffffff26;border-radius:10px;border:2px solid transparent;background-clip:content-box}" +
-    "::-webkit-scrollbar-thumb:hover{background-color:#ffffff40}::-webkit-scrollbar-corner{background:transparent}</style>"
-  const shim = style + "<script>" + ["shim.js", "pc-page.js"].map(name => fs.readFileSync(path.join(__dirname, name), "utf8")).join("\n;\n") + "</script>"
-  const page = boot?.packed ? require("node:zlib").inflateRawSync(boot.packed).toString() : "<!DOCTYPE html><html><head></head><body></body></html>"
-  const adapted = require("./compat").adapt(page, fs.readFileSync(path.join(__dirname, "live-panels.js"), "utf8"))
-  const html = require("./page-ui").decorate(adapted)
-  const head = html.match(/<head[^>]*>/i)
-  if (!head) return shim + html
-  const at = head.index + head[0].length
-  return html.slice(0, at) + shim + html.slice(at)
-}
-
 // ---------- ウィンドウ ----------
 function makeWindow() {
   const saved = readData("window.json") || {}
@@ -930,10 +915,13 @@ app.whenReady().then(async () => {
   app.setAboutPanelOptions({ applicationName: "課題ダッシュボード", applicationVersion: app.getVersion(), copyright: "Cookie" })
 
   // kadai://app/ で保存しておいた画面を返す
-  protocol.handle("kadai", (req) => {
+  protocol.handle("kadai", async (req) => {
     const url = new URL(req.url)
     if (url.host === "app" && (url.pathname === "/" || url.pathname === "/index.html")) {
-      return new Response(pageHtml(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } })
+      const current = boot
+      const page = await require("./page-render").renderPage(current?.packed)
+      if (!boot || boot.user !== current?.user || boot.kind !== current?.kind) return new Response(null,{status:409})
+      return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } })
     }
     return new Response("not found", { status: 404 })
   })
