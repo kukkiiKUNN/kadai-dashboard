@@ -29,7 +29,11 @@
     button.setAttribute('aria-expanded', open);
     button.setAttribute('aria-label', open ? 'メニューを閉じる' : 'メニューを開く');
     icon(button, open ? 'close' : 'menu');
+    if(open)$('#nav a')?.focus({preventScroll:true});
   }
+  document.addEventListener('focusin',e=>{
+    if($('#nav').classList.contains('on')&&!e.target.closest('#nav,.menu'))menu(false);
+  });
   $('.menu').onclick = () => menu(!$('#nav').classList.contains('on'));
   document.addEventListener('click', e => {
     if (!e.composedPath().includes($('.menu')) && $('#nav').classList.contains('on')) menu(false);
@@ -214,4 +218,53 @@
   root.classList.add('js');
   show(selected);
   setMotion(quiet);
+})();
+
+(() => {
+  const sections = [];
+  for (const id of ['news','faq']) {
+    const section = document.getElementById(id);
+    const rows = [...section.querySelectorAll('.lines > article,.lines > details')];
+    const filter = document.createElement('div');
+    filter.className = 'web-filters';
+    filter.setAttribute('role','group');
+    filter.setAttribute('aria-label','対象の絞り込み');
+    const which = row => {
+      if(id==='news'){
+        const label=row.querySelector('time + span')?.textContent||'';
+        return label.includes('デスクトップ')?'pc':label.includes('Web')?'web':'common';
+      }
+      if(['web-start','web-map'].includes(row.id))return 'web';
+      const title=row.querySelector('summary').textContent;
+      return /チェックを|スマホでも|課題のPDF|AI に送った/.test(title)?'common':'pc';
+    };
+    const apply = key => {
+      filter.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===key)));
+      rows.forEach(row=>{
+        const type=which(row);
+        row.hidden=key!=='all' && type!==key && !(key==='web'&&type==='common');
+      });
+    };
+    for(const [key,label] of [['all','すべて'],['web','Web版と共通'],['common','共通のみ']]){
+      const b=document.createElement('button');
+      b.type='button';b.dataset.key=key;b.textContent=label;b.onclick=()=>apply(key);
+      filter.append(b);
+    }
+    section.firstElementChild.append(filter);
+    sections.push({rows,apply});
+    apply('all');
+  }
+  function focusLink(){
+    const row=document.getElementById(location.hash.slice(1));
+    if(!row)return;
+    const found=sections.find(s=>s.rows.includes(row));
+    if(!found)return;
+    const hidden=row.hidden;
+    if(hidden)found.apply('all');
+    if(row.tagName==='DETAILS')row.open=true;
+    if(hidden||row.id==='web-start')row.scrollIntoView({block:'start'});
+  }
+  window.addEventListener('hashchange',focusLink);
+  document.querySelector('.start-tip a').addEventListener('click',()=>{if(location.hash==='#web-start')focusLink();});
+  focusLink();
 })();

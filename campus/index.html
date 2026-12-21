@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111316">
 <meta name="referrer" content="no-referrer">
 <title>名張キャンパスの3Dマップ｜近大高専・課題ダッシュボード</title>
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=web1221">
 <link rel="modulepreload" href="./engine.js">
 </head>
 <body>
@@ -60,10 +60,10 @@
       <button data-area="sport" aria-pressed="false"><svg><use href="#sport"/></svg>運動施設</button>
       <button data-area="gate" aria-pressed="false"><svg><use href="#gate"/></svg>正門</button>
     </div>
-    <div id="selection" hidden><strong></strong><button aria-label="選択を解除"><svg><use href="#close"/></svg></button></div>
-    <div id="busy" role="status"><div class="loader"><svg><use href="#layers"/></svg></div><b>キャンパスを読み込み中</b><progress max="100"></progress></div>
+    <div id="selection" hidden><strong></strong><button aria-label="選択を解除"><svg><use href="#close"/></svg></button><button id="share" aria-label="施設のリンクをコピー">共有</button></div>
+    <div id="busy" role="status"><div class="loader"><svg><use href="#layers"/></svg></div><b>キャンパスを読み込み中</b><progress max="100"></progress><div class="busy-actions"><button id="busy-guide">案内図をすぐ見る</button><a id="another" href="./" target="_blank" rel="noopener noreferrer">別タブで開く ↗</a></div></div>
     <div id="error" hidden><p>3Dを表示できないため、案内図を開きました。</p><button id="again">再試行</button></div>
-    <div id="fallback" hidden><img alt="近大高専の校舎と運動施設、正門の配置図"></div>
+    <div id="fallback" tabindex="-1" hidden><i id="map-pin" hidden></i><img alt="近大高専の校舎と運動施設、正門の配置図"></div>
   </section>
   <button id="find" aria-expanded="false" aria-controls="directory"><svg><use href="#search"/></svg><span>施設を探す</span><svg><use href="#chevron"/></svg></button>
   <div id="shade" hidden></div>
@@ -74,6 +74,7 @@
     <div class="hint"><span id="keys">ドラッグで回転・右ドラッグで移動<br>スクロールで拡大・縮小</span><button id="guide">案内図を見る</button></div>
   </aside>
 </main>
+<dialog id="copy-panel"><div class="panel-title"><h2>施設のリンク</h2><button class="round" aria-label="閉じる">×</button></div><p>下のURLをコピーしてください。</p><input id="copy-url" readonly aria-label="施設のURL"></dialog>
 <dialog id="help">
   <div class="panel-title"><h2>マップの使い方</h2><button class="round" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
   <p>施設名や地図上の建物を選ぶと、その場所に近づきます。「全体」で最初の位置に戻れます。</p>
@@ -88,5 +89,5 @@
 </dialog>
 <dialog id="poster"><div class="panel-title"><h2>キャンパス案内図</h2><button class="round" aria-label="案内図を閉じる"><svg><use href="#close"/></svg></button></div><div id="paper"><img loading="lazy" src="./map.webp" alt="近大高専 名張キャンパスの施設名入り案内図"></div></dialog>
 <p id="live" aria-live="polite"></p>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=web1221"></script>
 </body></html>

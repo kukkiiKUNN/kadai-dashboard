@@ -37,7 +37,31 @@ const colors = [['#a9d3ff','#223247','#235e9c'],['#ffcb99','#392f28','#cb632a'],
 const icon = id => '<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const spots = groups.flatMap(([category,rows],group)=>rows.map(([name,glyph,x,y,z,width,az,polar,aliases])=>({name,glyph,x,y,z,width,az,polar,aliases,category,group})));
 let selected = null, area = 'all', topDown = false, labels = true, view;
-const matches = text => text.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+const matches = text => text.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,x=>String.fromCharCode(x.charCodeAt(0)-96)).replace(/[\s・、.-]+/g,'');
+// Coordinates in the supplied 960 x 540 poster layout, in the same order as the directory.
+const posterXY=[[470,217],[521,182],[566,166],[669,202],[654,170],[668,140],[591,206],[665,184],[579,281],[739,131],[590,406],[376,235],[534,319],[773,157],[816,154],[736,256],[158,277],[343,267],[332,188]];
+function locateOnPoster(){
+  const panel=$('fallback'),pin=$('map-pin'),img=panel.querySelector('img');
+  pin.hidden=!selected;
+  if(!selected||panel.hidden||!img.naturalWidth)return;
+  const xy=posterXY[spots.indexOf(selected)];
+  const x=img.clientWidth*xy[0]/960,y=img.clientHeight*xy[1]/540;
+  pin.style.left=x+'px';pin.style.top=y+'px';
+  panel.scrollTo(x-panel.clientWidth/2,y-panel.clientHeight/2);
+}
+function placeURL(){
+  const u=new URL('./',location.href);
+  if(selected)u.searchParams.set('spot',selected.name);
+  return u.href;
+}
+$('share').onclick=async()=>{
+  if(!selected)return;
+  const value=placeURL();
+  try{await navigator.clipboard.writeText(value);$('share').textContent='コピー済';setTimeout(()=>$("share").textContent='共有',2000);}
+  catch{ $('copy-url').value=value;$('copy-panel').showModal();$('copy-url').select(); }
+};
+$('fallback').querySelector('img').onload=locateOnPoster;
+window.addEventListener('resize',()=>{if(!$('fallback').hidden)locateOnPoster()});
 const gate = spots.find(p=>p.name==='正門');
 
 function exit() {
@@ -67,7 +91,7 @@ function poster() {
     $('paper').scrollTo(x*img.offsetWidth-$('paper').clientWidth/2,y*img.offsetHeight-$('paper').clientHeight/2);
   };
 }
-$('static-map').onclick = $('guide').onclick = poster;
+$('busy-guide').onclick = $('static-map').onclick = $('guide').onclick = poster;
 function drawer(open, restore=false) {
   open = !!(open && narrow.matches);
   document.body.classList.toggle('expanded',open);
@@ -113,6 +137,8 @@ function activeArea(next) {
 }
 function select(spot) {
   selected=spot;
+  $('another').href=placeURL();
+  locateOnPoster();
   for(const p of spots) p.button?.setAttribute('aria-pressed',String(p===selected));
   $('selection').hidden=!spot;
   $('selection').querySelector('strong').textContent=spot?.name||'';
@@ -120,7 +146,7 @@ function select(spot) {
   if(spot){
     activeArea(spot===gate?'gate':'');
     drawer(false);
-    if(narrow.matches)$('scene').focus({preventScroll:true});
+    if(narrow.matches)($('fallback').hidden?$('scene'):$('fallback')).focus({preventScroll:true});
     else if(spot.button?.isConnected)spot.button.scrollIntoView({block:'nearest'});
     view?.focus();
   }
@@ -168,8 +194,11 @@ function fallback(){
   $('busy').hidden=true;
   $('error').hidden=$('fallback').hidden=false;
   $('fallback').querySelector('img').src='./map.webp';
-  for(const id of ['scene','zoom','markers','meter','north','selection'])$(id).hidden=true;
+  for(const id of ['scene','zoom','markers','meter','north'])$(id).hidden=true;
+  locateOnPoster();
 }
+const initial=spots.find(p=>p.name===params.get('spot'));
+if(initial)select(initial);
 if(embedded)parent.postMessage('nabari:ready','*');
 const timeout=setTimeout(fallback,60000);
 async function start(){
@@ -234,19 +263,20 @@ async function start(){
   const clamp=T.MathUtils.clamp;
   const az=()=>control.getAzimuthalAngle(),polar=()=>control.getPolarAngle();
   function markers(){
-    const sorted=selected?[selected,...ranked.filter(p=>p!==selected)]:ranked;
+    const candidates=camera.zoom>2.3?ranked.concat(spots.filter(p=>!ranked.includes(p))):ranked;
+    const sorted=selected?[selected,...candidates.filter(p=>p!==selected)]:candidates;
     const taken=[];
     const block=(x,y,r,b)=>taken.push([x,y,r,b]);
     block(w-82,0,w,85);block(w-74,h-(narrow.matches?231:171),w,h);
     if(narrow.matches)block(0,0,169,66);
-    if(selected)block(0,narrow.matches?64:0,206,narrow.matches?118:74);
+    if(selected)block(0,narrow.matches?64:0,295,narrow.matches?118:74);
     if(labels){
       for(const p of spots){ p.tag.hidden=true; p.tag.classList.toggle("selected",p===selected) }
       for(const p of sorted){
         const focus=selected===p;
         const at=p.point.clone().project(camera),x=(at.x+1)*w/2,y=(1-at.y)*h/2;
         if(x<6+p.bw/2||x>w-6-p.bw/2||y<47||y>h-7)continue;
-        if(selected&&!focus&&camera.zoom>6)continue;
+        if(selected&&!focus&&camera.zoom>6&&!userMoved)continue;
         for(const lift of (focus?[25,14]:[17,39,62])){
           const top=y-lift-27,left=x-p.bw/2;
           if(top<6||top>h-104)continue;

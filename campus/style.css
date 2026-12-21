@@ -47,7 +47,7 @@ dialog hr{border:0;border-bottom:1px solid var(--edge);margin:22px 0}.sources{fo
 #poster{width:min(96%,1550px);padding:12px;max-height:96dvh}#poster .panel-title{padding:0 4px 12px}#paper,#fallback{overflow:auto;overscroll-behavior:contain;background:#dedfdf}#paper{max-height:calc(95dvh - 80px);border-radius:13px}
 #paper img,#fallback img{display:block;width:100%;min-width:1080px;}#fallback{z-index:3}#fallback img{min-width:800px}
 #error{position:absolute;z-index:4;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:95%;display:flex;align-items:center;gap:12px;font-size:13px;background:#16181cea;border-radius:14px;padding:10px 14px}#again{color:var(--blue);padding:4px}
-body.failed .mode,body.failed #labels,body.failed aside,body.failed #find,body.failed #shade{display:none}
+body.failed .mode,body.failed #labels,body.failed .places,body.failed #keys{display:none}
 @media(hover:hover){.round:hover,.top-btn:hover,.row:hover,#zoom button:hover,.places button[aria-pressed=false]:hover,.switches button[aria-pressed=false]:hover{background-color:#ffffff18}.tag:hover{filter:brightness(.94)}#north:hover{background:#292c34}}
 @media(max-width:1100px){:root{--rail:252px}#meter{bottom:90px;left:18px}.hint{font-size:10px}.places button{padding:0 12px}}
 @media(max-width:850px),(max-height:500px){
@@ -63,3 +63,14 @@ body.failed .mode,body.failed #labels,body.failed aside,body.failed #find,body.f
 @media(max-width:384px){.heading p,.places svg{display:none}h1{font-size:14px}header{padding-inline:6px;gap:4px}.switches button{padding:0 7px}.places button{padding:0 13px}}
 @media(max-height:500px){:root{--head:48px}.heading p,#meter{display:none}#north,#find{top:9px}#zoom{bottom:10px}.places{bottom:10px}.places button{height:32px}.hint{display:none}#selection{top:58px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.busy-actions{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
+.busy-actions button,.busy-actions a{padding:12px 16px;border-radius:16px;background:white;color:#234a7a;font-size:13px;text-decoration:none}
+#selection{z-index:4;max-width:calc(100% - 28px);font-size:14px}
+#selection #share{order:0;width:auto;padding:0 10px;font-size:12px;border-radius:10px;white-space:nowrap}
+#selection button[aria-label="選択を解除"]{order:1;flex-shrink:0}
+#copy-url{width:100%;padding:10px;font-size:16px}
+#map-pin{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);border:4px solid #f05227;border-radius:50%;background:#f0522733;box-shadow:0 0 0 3px white,0 1px 16px #0003;pointer-events:none}
+body.failed #fallback img{min-width:max(900px,100%);height:auto}
+body.failed #error{font-size:12px;max-width:92%;padding:7px 12px}
+#again{flex:none;min-height:36px}
+@media(max-width:850px),(max-height:500px){body.failed #find{z-index:4}}

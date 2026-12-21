@@ -27,8 +27,8 @@ if ('scrollRestoration' in history) {
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/stack-tab.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/stack-touch.png">
 <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=stable-scroll"><link rel="stylesheet" href="assets/fonts.css">
-<script src="assets/site.js?v=study111" defer></script>
+<link rel="stylesheet" href="assets/site.css?v=web1221"><link rel="stylesheet" href="assets/fonts.css">
+<script src="assets/site.js?v=web1221" defer></script>
 </head>
 <body>
 <a class="skip" href="#download">アプリの選択へ</a>
@@ -55,7 +55,7 @@ if ('scrollRestoration' in history) {
 <div class="stage" aria-hidden="true"><div class="ribbon"></div></div>
 <header class="wrap">
 <a href="#top" class="brand"><img class="mark" src="assets/icon.svg?v=stack" alt="" width="36" height="36"><span>課題ダッシュボード</span></a>
-<nav id="nav" aria-label="メイン"><a href="#features">機能</a><a href="./campus/">キャンパスマップ</a><a href="#download">ダウンロード</a><a href="#news">更新情報</a><a href="#faq">よくある質問</a></nav>
+<nav id="nav" aria-label="メイン"><a href="#features">機能</a><a href="./campus/">校内マップ</a><a href="#download">ダウンロード</a><a href="#news">更新情報</a><a href="#faq">よくある質問</a></nav>
 <div class="tools"><a href="https://script.google.com/macros/s/AKfycbwBlv-cuZsGApYzr4O4fPi-zavosX8A8kkFNkeyceqooSCzylUp0ZNyP1gsEkZwr8QV/exec" target="_blank" rel="noopener noreferrer" class="openApp">Webアプリを開く <svg class="ico" aria-hidden="true"><use href="#ext"/></svg></a>
 <button class="menu" aria-expanded="false" aria-controls="nav" aria-label="メニューを開く"><svg class="ico" aria-hidden="true"><use href="#menu"/></svg></button></div>
 </header>
@@ -65,6 +65,7 @@ if ('scrollRestoration' in history) {
 <h1>今日の課題を、<br>ひと目で。</h1>
 <p>Google Classroom の課題と時間割を一覧に。<br class="wide">締切を見たら、そのまま集中タイマーを開始。</p>
 <div class="actions"><a class="primary" href="https://script.google.com/macros/s/AKfycbwBlv-cuZsGApYzr4O4fPi-zavosX8A8kkFNkeyceqooSCzylUp0ZNyP1gsEkZwr8QV/exec" target="_blank" rel="noopener noreferrer">Webアプリを開く <svg class="ico" aria-hidden="true"><use href="#ext"/></svg></a><a href="#download" class="sub"><svg class="ico" aria-hidden="true"><use href="#download-icon"/></svg> アプリ版を見る</a></div>
+<div class="start-tip">Classroomで使うGoogleアカウントでログイン。<a href="#web-start">初回の権限について</a></div>
 </div>
 <div class="devices">
 <button type="button" class="slate" aria-label="パソコン版の画面を拡大" data-zoom="0"><img alt="課題と時間割が並んだパソコン版の表示例" src="assets/screens/today.png?v=stack" fetchpriority="high" width="1440" height="960"></button>
@@ -98,6 +99,9 @@ if ('scrollRestoration' in history) {
 </div>
 </section>
 
+<section class="wrap map-link" aria-label="校内マップ">
+<a href="./campus/"><img src="campus/map.webp" loading="lazy" width="3200" height="1800" alt="名張キャンパスの校舎と運動施設の配置図"><div><span class="micro">CAMPUS MAP</span><h2>校内マップ</h2><p>1号館、図書館、食堂など19か所を検索。選んだ場所のリンクを共有できます。</p><strong>地図だけ開く　↗</strong></div></a>
+</section>
 <section id="download" aria-labelledby="download-title">
 <div class="halo" aria-hidden="true"></div>
 <div class="wrap">
@@ -180,7 +184,8 @@ if ('scrollRestoration' in history) {
 <section id="faq" class="wrap section split">
 <div><div class="micro">FAQ</div><h2>よくある質問</h2></div>
 <div class="lines">
-<details><summary>どうやって使い始めますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>「Webアプリを開く」から、Google Classroom で使っているアカウントでログインします。権限の確認が表示されたら、内容を確認してください。学校の管理設定によっては利用できない場合があります。</p></details>
+<details id="web-start"><summary>どうやって使い始めますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>「Webアプリを開く」から、Google Classroom で使っているアカウントでログインします。権限の確認が表示されたら、内容を確認してください。学校の管理設定によっては利用できない場合があります。課題一覧にはClassroomの読み取り、通知にはメール送信、予定登録にはカレンダーの権限を使用します。添付資料や文書作成の権限は、用途を確認して選んでください。</p></details>
+<details id="web-map"><summary>Web版で校内マップを見るには？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>ホームの時間割の横、スマホではホームの地図ボタンから開けます。<a href="./campus/">校内マップだけ開く</a>こともできます。3Dを表示できない場合は案内図からも施設を探せます。</p></details>
 <details><summary>どのファイルをダウンロードすればいいですか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>MacはAppleメニューの「このMacについて」で確認します。チップ名がApple Mシリーズなら「Appleシリコン」、プロセッサ名にIntelとあれば「Intel」を選んでください。Windows版はx64用です。</p></details>
 <details><summary>ベータ版でログインや音楽再生ができないときは？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>ベータ版ではGoogleログインやアプリ内でのSpotify再生ができない場合があります。ログインできないときはWebアプリを、音楽を聴くときは内蔵音楽かSpotifyの公式アプリをお試しください。</p></details>
 <details><summary>チェックを入れると提出されますか？ <svg class="ico" aria-hidden="true"><use href="#plus"/></svg></summary><p>チェックは自分の作業を記録するためのものです。提出や提出状況の確認は、課題の詳細にある「Classroomで開く」から行ってください。</p></details>
