@@ -135,7 +135,21 @@ function activeArea(next) {
   area=next;
   document.querySelectorAll('[data-area]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.area===area)));
 }
+// 学校の施設紹介ページに掲載された写真へのリンク。未確認の出入口は示さない。
+const officialPhotos=new Map([
+  ['本館','aed_honkan'],['体育館','aed_taiikukan'],['高専会館','kousenkaikan'],
+  ['第1グラウンド','ground1'],['第2グラウンド','ground2'],['雨天練習場','utenrenshujou'],
+  ['テニスコート','tennis2'],['武道館','budoukan2']
+]);
 function select(spot) {
+  const photo=$('facility-photo'),key=officialPhotos.get(spot?.name);
+  photo.hidden=!key||desktop;
+  if(key){
+    const entry=key.startsWith('aed_');
+    photo.textContent=entry?'玄関写真 ↗':'施設写真 ↗';
+    photo.setAttribute('aria-label',spot.name+'の'+(entry?'玄関':'施設')+'写真を学校公式サイトで開く');
+    photo.href='https://www.ktc.ac.jp/img/about/map/'+key+'.jpg';
+  }
   selected=spot;
   $('another').href=placeURL();
   locateOnPoster();
@@ -173,7 +187,13 @@ $('north').onclick=()=>view?.north();
 $('fit').onclick=()=>{setMode(false);choose('all')};
 $('in').onclick=()=>view?.zoom(1.42);
 $('out').onclick=()=>view?.zoom(1/1.42);
-$('again').onclick=()=>location.reload();
+$('again').onclick=()=>{
+  const next=new URL(location.href);
+  if(selected)next.searchParams.set('spot',selected.name);
+  else next.searchParams.delete('spot');
+  if(next.href===location.href)location.reload();
+  else location.replace(next.href);
+};
 window.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.isComposing)return;
   if(e.key==='Escape'){

@@ -261,10 +261,17 @@
     if(!found)return;
     const hidden=row.hidden;
     if(hidden)found.apply('all');
-    if(row.tagName==='DETAILS')row.open=true;
+    if(row.tagName==='DETAILS'){
+      row.open=true;
+      row.querySelector('summary')?.focus({preventScroll:true});
+    }
     if(hidden||row.id==='web-start')row.scrollIntoView({block:'start'});
   }
   window.addEventListener('hashchange',focusLink);
-  document.querySelector('.start-tip a').addEventListener('click',()=>{if(location.hash==='#web-start')focusLink();});
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href^="#"]');
+    if(!a||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+    if(location.hash===a.hash)focusLink();
+  });
   focusLink();
 })();

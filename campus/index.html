@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111316">
 <meta name="referrer" content="no-referrer">
 <title>名張キャンパスの3Dマップ｜近大高専・課題ダッシュボード</title>
-<link rel="stylesheet" href="./style.css?v=web1221">
+<link rel="stylesheet" href="./style.css?v=web1221b">
 <link rel="modulepreload" href="./engine.js">
 </head>
 <body>
@@ -60,7 +60,7 @@
       <button data-area="sport" aria-pressed="false"><svg><use href="#sport"/></svg>運動施設</button>
       <button data-area="gate" aria-pressed="false"><svg><use href="#gate"/></svg>正門</button>
     </div>
-    <div id="selection" hidden><strong></strong><button aria-label="選択を解除"><svg><use href="#close"/></svg></button><button id="share" aria-label="施設のリンクをコピー">共有</button></div>
+    <div id="selection" hidden><strong></strong><button aria-label="選択を解除"><svg><use href="#close"/></svg></button><a id="facility-photo" href="https://www.ktc.ac.jp/about/campus/" target="_blank" rel="noopener noreferrer" hidden>学校の写真 ↗</a><button id="share" aria-label="施設のリンクをコピー">共有</button></div>
     <div id="busy" role="status"><div class="loader"><svg><use href="#layers"/></svg></div><b>キャンパスを読み込み中</b><progress max="100"></progress><div class="busy-actions"><button id="busy-guide">案内図をすぐ見る</button><a id="another" href="./" target="_blank" rel="noopener noreferrer">別タブで開く ↗</a></div></div>
     <div id="error" hidden><p>3Dを表示できないため、案内図を開きました。</p><button id="again">再試行</button></div>
     <div id="fallback" tabindex="-1" hidden><i id="map-pin" hidden></i><img alt="近大高専の校舎と運動施設、正門の配置図"></div>
@@ -82,6 +82,8 @@
     <dt>スマートフォン</dt><dd>指1本で回転、2本で移動と拡大・縮小ができます。「真上」では指1本で移動できます。</dd></dl>
   <button id="static-map">施設名入りの案内図を見る</button>
   <hr>
+  <h3>入口と施設の写真</h3>
+  <p>本館と体育館を選ぶと、学校公式の玄関写真を開けます。ほかの施設は写真が確認できた場所だけにリンクを表示します。模型上の印は施設の位置を示します。</p>
   <h3>このマップについて</h3>
   <p>近大高専・名張キャンパスを再現した非公式の外観模型です。建物の高さや細部には推定を含みます。校舎内の間取りは含みません。</p>
   <p class="sources">国土地理院の地理院タイル・最適化ベクトルタイルを加工。近畿大学工業高等専門学校の施設案内と写真を参照。照合資料 © OpenStreetMap contributors（ODbL 1.0）。</p>
@@ -89,5 +91,5 @@
 </dialog>
 <dialog id="poster"><div class="panel-title"><h2>キャンパス案内図</h2><button class="round" aria-label="案内図を閉じる"><svg><use href="#close"/></svg></button></div><div id="paper"><img loading="lazy" src="./map.webp" alt="近大高専 名張キャンパスの施設名入り案内図"></div></dialog>
 <p id="live" aria-live="polite"></p>
-<script type="module" src="./app.js?v=web1221"></script>
+<script type="module" src="./app.js?v=web1221b"></script>
 </body></html>
